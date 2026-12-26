@@ -1,0 +1,1699 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Escape From The Forest 2</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;user-select:none}
+html,body{width:100%;height:100%;overflow:hidden;background:#000;color:#cfd8e3;font-family:"Courier New",monospace}
+#game{position:fixed;left:0;top:0;width:100vw;height:100vh;image-rendering:pixelated;image-rendering:crisp-edges;image-rendering:pixelated;display:block}
+.screen{position:fixed;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:20px;overflow:auto}
+.screen.on{display:flex}
+#loading{background:#000;z-index:50;display:flex;transition:opacity .8s}
+#logo{width:min(70vw,640px);height:55vh;object-fit:contain}
+#logoFallback{display:none;font-size:clamp(26px,5vw,56px);letter-spacing:4px;color:#e8eef7}
+#bar{width:min(60vw,420px);height:14px;border:2px solid #889;margin-top:28px}
+#fill{height:100%;width:0;background:#b8c6da}
+#pct{margin-top:8px;font-size:15px}
+#menu{background:linear-gradient(90deg,rgba(0,0,0,.72),rgba(0,0,0,.15) 55%,rgba(0,0,0,.6));z-index:10}
+h1.glitch{position:relative;font-size:clamp(28px,5.6vw,68px);letter-spacing:4px;color:#eef4ff;text-shadow:3px 3px 0 #000}
+h1.glitch::before,h1.glitch::after{content:attr(data-text);position:absolute;left:0;top:0;width:100%}
+h1.glitch::before{color:#ff2a4a;animation:g1 2.3s infinite steps(1);opacity:.8}
+h1.glitch::after{color:#2ae8ff;animation:g2 3.1s infinite steps(1);opacity:.8}
+@keyframes g1{0%,100%{clip-path:inset(0 0 100% 0)}10%{clip-path:inset(15% 0 60% 0);transform:translate(-6px,1px)}14%{clip-path:inset(0 0 100% 0)}55%{clip-path:inset(70% 0 8% 0);transform:translate(5px,-1px)}60%{clip-path:inset(0 0 100% 0)}}
+@keyframes g2{0%,100%{clip-path:inset(0 0 100% 0)}30%{clip-path:inset(55% 0 20% 0);transform:translate(6px,0)}34%{clip-path:inset(0 0 100% 0)}78%{clip-path:inset(5% 0 75% 0);transform:translate(-5px,2px)}83%{clip-path:inset(0 0 100% 0)}}
+.by{margin:12px 0 30px;font-size:clamp(16px,2.2vw,22px);color:#ffd58a;letter-spacing:3px;text-shadow:2px 2px 0 #000;font-weight:bold}
+button{font-family:inherit;font-size:19px;letter-spacing:3px;background:rgba(10,14,22,.85);color:#dfe8f5;border:2px solid #56657d;padding:10px 26px;margin:6px;min-width:260px;cursor:pointer}
+button:hover{background:#7a1220;border-color:#e5a0a0;color:#fff}
+.panel{background:rgba(4,6,10,.93);z-index:20}
+.panel h2{font-size:30px;margin-bottom:18px;color:#fff;letter-spacing:4px}
+.panel p{max-width:640px;line-height:1.7;margin-bottom:10px}
+input[type=range]{width:280px;margin:6px 0 16px;accent-color:#a33}
+#intro{background:#000;z-index:25}
+#introText,#endText{max-width:720px;min-height:260px;white-space:pre-wrap;line-height:1.7;font-size:18px;text-align:left}
+#hud{position:fixed;inset:0;pointer-events:none;display:none;text-shadow:2px 2px 0 #000;z-index:5}
+#obj{position:absolute;left:18px;top:16px;font-size:17px;max-width:44vw;text-align:left;color:#ffe7b0}
+#count{position:absolute;right:18px;top:16px;font-size:17px;text-align:right;line-height:1.5}
+#compass{position:absolute;left:50%;top:12px;transform:translateX(-50%);text-align:center;font-size:13px}
+#arrow{font-size:26px;color:#ffc14d;display:inline-block}
+#stam{position:absolute;left:18px;bottom:20px;width:200px;height:10px;border:1px solid #99a}
+#stamFill{height:100%;width:100%;background:#9fd0a0}
+#stamLabel{position:absolute;left:18px;bottom:36px;font-size:12px}
+#cross{position:absolute;left:50%;top:50%;width:3px;height:3px;background:#dde;opacity:.6}
+#prompt{position:absolute;left:0;right:0;top:58%;text-align:center;font-size:20px;color:#fff}
+#sub{position:absolute;left:10%;right:10%;bottom:58px;text-align:center;font-size:19px;color:#e6ecf5}
+#title{position:absolute;left:0;right:0;top:30%;text-align:center;font-size:clamp(22px,4vw,42px);letter-spacing:5px;color:#fff;opacity:0;transition:opacity .8s}
+#noteView{z-index:15;background:rgba(0,0,0,.6)}
+#paper{background:#cfc4a4;color:#2a2018;padding:28px 34px;width:min(92vw,560px);min-height:300px;text-align:left;line-height:1.65;font-size:17px;box-shadow:0 0 30px #000;transform:rotate(-.6deg)}
+#paper h3{margin-bottom:12px;color:#6b1515}
+#gameover{background:rgba(30,0,0,.88);z-index:20}
+#gameover h2{font-size:54px;color:#e23;margin-bottom:24px;letter-spacing:6px}
+#ending{background:#000;z-index:30}
+#ending h2{margin-bottom:20px;letter-spacing:4px;color:#fff}
+#fade{position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;z-index:12}
+#touch{position:fixed;inset:0;z-index:16;display:none;pointer-events:none;user-select:none;-webkit-user-select:none}
+body.touch.m-play #touch,body.touch.m-note #touch,body.touch.m-cine #touch{display:block}
+#touch>*{position:absolute;touch-action:none}
+#look{inset:0;pointer-events:auto}
+#joy{left:calc(22px + env(safe-area-inset-left));bottom:22px;width:128px;height:128px;border-radius:50%;border:2px solid #aab8;background:#0006;pointer-events:auto}
+#knob{position:absolute;left:39px;top:39px;width:50px;height:50px;border-radius:50%;background:#cdd8eecc;pointer-events:none}
+#touch button{position:absolute;width:62px;height:62px;min-width:0;margin:0;padding:0;border-radius:50%;border:2px solid #aab9;background:#000a;color:#eee;font-size:11px;letter-spacing:0;pointer-events:auto;touch-action:none}
+#touch button.act{background:#c9a24acc;color:#000}
+#tE{right:20px;bottom:92px}#tRun{right:92px;bottom:20px}#tC{right:20px;bottom:20px}#tQ{right:92px;bottom:92px}#tF{right:164px;bottom:20px}
+#tTab{right:20px;top:112px}#tPause{right:92px;top:112px}
+#tPrev{left:12px;bottom:16px}#tNext{left:84px;bottom:16px}#tClose{right:20px;bottom:16px}
+.noteBtn,body.m-note #look,body.m-note #joy,body.m-note .playBtn,body.m-cine #joy,body.m-cine .playBtn:not(#tE){display:none}
+body.m-note .noteBtn{display:block}
+body.touch #stam{left:50%;transform:translateX(-50%);bottom:12px;width:130px}
+body.touch #stamLabel{left:50%;transform:translateX(-50%);bottom:26px}
+body.touch #sub{left:20%;right:20%;bottom:auto;top:72px;font-size:15px}
+body.touch #obj,body.touch #count{font-size:13px}
+#rot{display:none;left:0;right:0;top:40%;text-align:center;color:#ffd58a;background:#000c;padding:10px}
+@media (orientation:portrait){body.touch #rot{display:block}}
+.screen{justify-content:safe center}
+#ctlRow button{min-width:0;margin:4px;font-size:14px}
+#ctlRow button.sel{background:#c9a24a;color:#000}
+@media (max-height:480px){.screen h1{font-size:28px}.screen button{margin:3px;padding:6px 16px}#paper{min-height:0;max-height:70vh;overflow:auto;font-size:14px;padding:14px 20px}}
+</style>
+</head>
+<body>
+<canvas id="game"></canvas>
+<div id="fade"></div>
+
+<div id="loading" class="screen on">
+  <img id="logo" src="Logo.jpg" alt="" onerror="this.style.display='none';document.getElementById('logoFallback').style.display='block'">
+  <div id="logoFallback">ESCAPE FROM THE FOREST 2</div>
+  <div id="bar"><div id="fill"></div></div>
+  <div id="pct">0%</div>
+</div>
+
+<div id="menu" class="screen">
+  <h1 class="glitch" data-text="ESCAPE FROM THE FOREST 2">ESCAPE FROM THE FOREST 2</h1>
+  <div class="by">game oleh M.R.F</div>
+  <button id="bStart">MULAI</button>
+  <button id="bHow">CARA BERMAIN</button>
+  <button id="bSet">PENGATURAN</button>
+  <button id="bCred">KREDIT</button>
+</div>
+
+<div id="how" class="screen panel">
+  <h2>CARA BERMAIN</h2>
+  <p>WASD: bergerak &nbsp;|&nbsp; Mouse: melihat &nbsp;|&nbsp; SHIFT: lari &nbsp;|&nbsp; C: jongkok (tahan)<br>Q: lempar batu &nbsp;|&nbsp; F: senter &nbsp;|&nbsp; E: interaksi &nbsp;|&nbsp; TAB: baca catatan &nbsp;|&nbsp; ESC: jeda</p>
+  <p>Ikuti panah penunjuk, lentera, dan pita merah. Lari menimbulkan suara. Jongkok membuatmu sulit terdeteksi. Pepohonan dan dinding memutus pandangannya. Ia tidak muat melewati pintu. Jongkok di semak untuk sembunyi, lempar batu untuk mengalihkannya.</p>
+  <p>Temukan 5 catatan Jack untuk membuka kebenaran.</p>
+  <button class="back">KEMBALI</button>
+</div>
+
+<div id="settings" class="screen panel">
+  <h2>PENGATURAN</h2>
+  <label>Volume: <span id="volVal">80</span>%</label>
+  <input type="range" id="vol" min="0" max="100" value="80">
+  <label>Sensitivitas Mouse: <span id="senVal">1.0</span></label>
+  <input type="range" id="sen" min="0.2" max="3" step="0.1" value="1">
+  <label>Kontrol Mobile</label>
+  <div id="ctlRow"><button data-ctl="show">Tampilkan</button><button data-ctl="hide">Sembunyikan</button><button data-ctl="auto">Otomatis</button></div>
+  <button class="back">KEMBALI</button>
+</div>
+
+<div id="credits" class="screen panel">
+  <h2>KREDIT</h2>
+  <p style="font-size:24px;color:#ffd58a">game oleh M.R.F</p>
+  <p>Escape From The Forest 2<br>Blackpine Forest, Yukon, 1998</p>
+  <button class="back">KEMBALI</button>
+</div>
+
+<div id="intro" class="screen">
+  <div id="introText"></div>
+  <button id="bSkip">LEWATI</button>
+</div>
+
+<div id="hud">
+  <div id="obj"></div>
+  <div id="count"></div>
+  <div id="compass"><div id="arrow">▲</div><div id="dist"></div></div>
+  <div id="cross"></div>
+  <div id="prompt"></div>
+  <div id="sub"></div>
+  <div id="title"></div>
+  <div id="stamLabel">STAMINA</div>
+  <div id="stam"><div id="stamFill"></div></div>
+</div>
+
+<div id="noteView" class="screen">
+  <div id="paper"></div>
+  <p style="margin-top:14px">A / D: ganti halaman &nbsp;|&nbsp; E atau TAB: tutup</p>
+</div>
+
+<div id="pause" class="screen panel">
+  <h2>JEDA</h2>
+  <p id="pauseMsg">Klik LANJUTKAN untuk kembali bermain.</p>
+  <button id="bResume">LANJUTKAN</button>
+  <button id="bPSet">PENGATURAN</button>
+  <button id="bPMenu">MENU UTAMA</button>
+</div>
+
+<div id="gameover" class="screen">
+  <h2>TERTANGKAP</h2>
+  <button id="bRetry">COBA LAGI</button>
+  <button id="bGMenu">MENU UTAMA</button>
+</div>
+
+<div id="ending" class="screen">
+  <h2 id="endTitle"></h2>
+  <div id="endText"></div>
+  <button id="bEMenu">MENU UTAMA</button>
+</div>
+
+<div id="touch">
+  <div id="look"></div>
+  <div id="joy"><div id="knob"></div></div>
+  <button id="tE" class="playBtn">AKSI</button><button id="tRun" class="playBtn">LARI</button><button id="tC" class="playBtn">JONGKOK</button>
+  <button id="tQ" class="playBtn">BATU</button><button id="tF" class="playBtn">SENTER</button>
+  <button id="tTab" class="playBtn">CATATAN</button><button id="tPause" class="playBtn">JEDA</button>
+  <button id="tPrev" class="noteBtn">&lt;</button><button id="tNext" class="noteBtn">&gt;</button><button id="tClose" class="noteBtn">TUTUP</button>
+  <div id="rot">Putar HP ke posisi mendatar (landscape)</div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+"use strict";
+if (typeof THREE === 'undefined') {
+  document.body.innerHTML = '<p style="padding:40px">Gagal memuat Three.js. Periksa koneksi internet lalu muat ulang halaman.</p>';
+  throw new Error('Three.js tidak tersedia');
+}
+const $ = id => document.getElementById(id);
+const rand = (a, b) => a + Math.random() * (b - a);
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const dist2d = (ax, az, bx, bz) => Math.hypot(ax - bx, az - bz);
+
+/* ===================== AUDIO ===================== */
+const Sound = {
+  ctx: null, master: null, buf: null, wind: null, gen: null, volume: 0.8,
+  init() {
+    if (this.ctx) { if (this.ctx.state === 'suspended') this.ctx.resume(); return; }
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    const c = this.ctx = new AC();
+    this.master = c.createGain(); this.master.gain.value = this.volume; this.master.connect(c.destination);
+    this.buf = c.createBuffer(1, c.sampleRate * 2, c.sampleRate);
+    const d = this.buf.getChannelData(0);
+    for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    // angin
+    const src = c.createBufferSource(); src.buffer = this.buf; src.loop = true;
+    const f = c.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 420; f.Q.value = 0.8;
+    this.wind = c.createGain(); this.wind.gain.value = 0.14;
+    src.connect(f); f.connect(this.wind); this.wind.connect(this.master); src.start();
+    const lfo = c.createOscillator(), lg = c.createGain(); lfo.frequency.value = 0.11; lg.gain.value = 200;
+    lfo.connect(lg); lg.connect(f.frequency); lfo.start();
+    // musik ambient
+    const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 260;
+    const mg = c.createGain(); mg.gain.value = 0.055; lp.connect(mg); mg.connect(this.master);
+    [55, 58.4, 82.6, 110.7].forEach((fr, i) => {
+      const o = c.createOscillator(); o.type = i < 2 ? 'sawtooth' : 'triangle'; o.frequency.value = fr;
+      const g = c.createGain(); g.gain.value = 0.5;
+      const l = c.createOscillator(), la = c.createGain(); l.frequency.value = 0.03 + i * 0.023; la.gain.value = 0.45;
+      l.connect(la); la.connect(g.gain); o.connect(g); g.connect(lp); o.start(); l.start();
+    });
+    // generator
+    const go = c.createOscillator(); go.type = 'square'; go.frequency.value = 46;
+    const gf = c.createBiquadFilter(); gf.type = 'lowpass'; gf.frequency.value = 240;
+    this.gen = c.createGain(); this.gen.gain.value = 0;
+    go.connect(gf); gf.connect(this.gen); this.gen.connect(this.master); go.start();
+  },
+  setVolume(v) { this.volume = v; if (this.master) this.master.gain.value = v; },
+  noise(dur, freq, vol, type = 'bandpass', q = 1, delay = 0, attack = 0.01) {
+    if (!this.ctx) return;
+    const c = this.ctx, t = c.currentTime + delay;
+    const s = c.createBufferSource(); s.buffer = this.buf; s.loop = true;
+    const f = c.createBiquadFilter(); f.type = type; f.frequency.value = freq; f.Q.value = q;
+    const g = c.createGain();
+    g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(vol, t + attack);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    s.connect(f); f.connect(g); g.connect(this.master);
+    s.start(t, Math.random()); s.stop(t + dur + 0.05);
+  },
+  tone(freq, dur, vol, type = 'sine', delay = 0, end = 0, attack = 0.01) {
+    if (!this.ctx) return;
+    const c = this.ctx, t = c.currentTime + delay;
+    const o = c.createOscillator(); o.type = type; o.frequency.setValueAtTime(freq, t);
+    if (end) o.frequency.exponentialRampToValueAtTime(end, t + dur);
+    const g = c.createGain();
+    g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(vol, t + attack);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g); g.connect(this.master); o.start(t); o.stop(t + dur + 0.05);
+  },
+  step(v) { this.noise(0.16, rand(900, 1500), 0.22 * v, 'bandpass', 0.7); this.noise(0.09, rand(2500, 3500), 0.08 * v, 'highpass', 0.5, 0.03); },
+  heart(v) { this.tone(62, 0.16, 0.55 * v, 'sine', 0, 38); this.tone(55, 0.14, 0.4 * v, 'sine', 0.19, 34); },
+  breath(v) { this.noise(0.55, 900, 0.09 * v, 'bandpass', 1.5, 0, 0.25); this.noise(0.65, 600, 0.07 * v, 'bandpass', 1.5, 0.6, 0.2); },
+  growl(v) {
+    for (let i = 0; i < 9; i++) this.tone(rand(48, 80), 0.22, 0.17 * v, 'sawtooth', i * 0.12, rand(36, 60), 0.04);
+    this.noise(1.2, 220, 0.3 * v, 'lowpass', 3, 0, 0.2);
+  },
+  radio(v = 1) { for (let i = 0; i < 8; i++) this.noise(0.12, rand(1200, 4000), 0.12 * v, 'bandpass', 2, i * 0.11); this.tone(1400, 0.1, 0.08 * v, 'square'); },
+  whisper() { for (let i = 0; i < 12; i++) this.noise(0.22, rand(1400, 3200), rand(0.08, 0.2), 'bandpass', 9, i * 0.17, 0.08); },
+  scare() {
+    [180, 191, 370, 523, 741].forEach(f => this.tone(f, 1.4, 0.2, 'sawtooth', 0, f * 0.55));
+    this.noise(1.3, 1800, 0.8, 'bandpass', 0.4);
+    this.tone(90, 1.2, 0.6, 'square', 0, 30);
+  },
+  stinger() { [620, 660, 932].forEach(f => this.tone(f, 1.3, 0.07, 'sawtooth', 0, f * 0.9, 0.3)); },
+  slam() { this.noise(0.5, 260, 0.9, 'lowpass', 1); this.tone(80, 0.35, 0.7, 'square', 0, 30); },
+  bell() { [196, 392, 466, 587].forEach((f, i) => this.tone(f, 3.5, 0.16 / (i + 1) + 0.03, 'sine')); this.tone(196, 3, 0.15, 'sine', 1.6); },
+  pick() { this.tone(520, 0.1, 0.15, 'square'); this.tone(780, 0.18, 0.12, 'square', 0.09); },
+  crack() { for (let i = 0; i < 7; i++) this.noise(0.07, rand(2000, 5000), 0.35, 'highpass', 1, i * rand(0.05, 0.14)); this.tone(140, 0.8, 0.2, 'triangle', 0.1, 50); }
+};
+
+/* ===================== RENDERER ===================== */
+const canvas = $('game');
+const renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: false, powerPreference: 'high-performance' });
+renderer.setPixelRatio(1);
+const scene = new THREE.Scene();
+const FOG_COLOR = 0x222c3c;
+scene.background = new THREE.Color(FOG_COLOR);
+scene.fog = new THREE.FogExp2(FOG_COLOR, 0.048);
+const camera = new THREE.PerspectiveCamera(70, 1.6, 0.1, 200);
+camera.rotation.order = 'YXZ';
+scene.add(camera);
+let target = new THREE.WebGLRenderTarget(384, 240, { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter });
+const postScene = new THREE.Scene();
+const postCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+const postMat = new THREE.ShaderMaterial({
+  uniforms: { tDiffuse: { value: target.texture }, time: { value: 0 }, danger: { value: 0 } },
+  vertexShader: 'varying vec2 vUv; void main(){ vUv=uv; gl_Position=vec4(position.xy,0.0,1.0); }',
+  fragmentShader: `
+    uniform sampler2D tDiffuse; uniform float time; uniform float danger; varying vec2 vUv;
+    float bayer2(vec2 a){ a=floor(a); return fract(a.x/2.0 + a.y*a.y*0.75); }
+    float bayer4(vec2 a){ return bayer2(0.5*a)*0.25 + bayer2(a); }
+    float hash(vec2 p){ return fract(sin(dot(p, vec2(12.9898,78.233)))*43758.5453); }
+    void main(){
+      vec2 uv = vUv;
+      float tear = step(0.985 - danger*0.05, hash(vec2(floor(uv.y*60.0), floor(time*12.0))));
+      uv.x += tear * danger * 0.02;
+      vec3 c = texture2D(tDiffuse, uv).rgb;
+      c = pow(c, vec3(0.93)) * 1.06;
+      c += (hash(gl_FragCoord.xy + fract(time)*91.0) - 0.5) * (0.055 + danger*0.09);
+      float v = distance(vUv, vec2(0.5));
+      c *= 1.0 - smoothstep(0.32, 0.82, v) * 0.75;
+      c.r += danger * smoothstep(0.25, 0.75, v) * 0.22;
+      c = floor(clamp(c,0.0,1.0)*31.0 + bayer4(gl_FragCoord.xy)) / 31.0;
+      gl_FragColor = vec4(c,1.0);
+    }`,
+  depthTest: false, depthWrite: false
+});
+postScene.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), postMat));
+function resize() {
+  const aspect = window.innerWidth / Math.max(1, window.innerHeight);
+  const w = Math.round(240 * aspect);
+  renderer.setSize(w, 240, false);
+  target.setSize(w, 240);
+  camera.aspect = aspect; camera.updateProjectionMatrix();
+}
+window.addEventListener('resize', resize);
+resize();
+
+/* ===================== TEKSTUR & MATERIAL ===================== */
+function canvasTex(w, h, draw) {
+  const c = document.createElement('canvas'); c.width = w; c.height = h;
+  draw(c.getContext('2d'));
+  const t = new THREE.CanvasTexture(c);
+  t.magFilter = t.minFilter = THREE.NearestFilter; t.generateMipmaps = false;
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  return t;
+}
+function noiseTex(base, vary, extra) {
+  return canvasTex(64, 64, g => {
+    for (let y = 0; y < 64; y += 2) for (let x = 0; x < 64; x += 2) {
+      const n = rand(-vary, vary);
+      g.fillStyle = `rgb(${base[0] + n | 0},${base[1] + n | 0},${base[2] + n | 0})`;
+      g.fillRect(x, y, 2, 2);
+    }
+    if (extra) extra(g);
+  });
+}
+const TEX = {
+  snow: noiseTex([205, 214, 230], 18),
+  bark: noiseTex([78, 58, 46], 16, g => { g.fillStyle = 'rgba(20,10,5,.55)'; for (let i = 0; i < 26; i++) g.fillRect(rand(0, 64) | 0, rand(0, 50) | 0, 2, rand(8, 26)); }),
+  wood: noiseTex([118, 84, 56], 14, g => { g.fillStyle = '#2e1d12'; for (let y = 0; y < 64; y += 16) { g.fillRect(0, y, 64, 2); g.fillRect((y * 3 + 13) % 64, y, 2, 16); } }),
+  metal: noiseTex([128, 136, 144], 12, g => { g.fillStyle = 'rgba(120,60,30,.6)'; for (let i = 0; i < 30; i++) g.fillRect(rand(0, 62) | 0, rand(0, 62) | 0, rand(1, 6), rand(1, 4)); }),
+  ice: noiseTex([108, 150, 180], 9, g => { g.strokeStyle = '#cfe6f5'; for (let i = 0; i < 7; i++) { g.beginPath(); g.moveTo(rand(0, 64), rand(0, 64)); g.lineTo(rand(0, 64), rand(0, 64)); g.stroke(); } })
+};
+function psxPatch(shader) {
+  shader.vertexShader = 'varying vec3 vAff;\n' + shader.vertexShader.replace('#include <project_vertex>',
+    `#include <project_vertex>
+    gl_Position.xy = floor(gl_Position.xy / gl_Position.w * vec2(160.0,120.0)) / vec2(160.0,120.0) * gl_Position.w;
+    #ifdef USE_MAP
+      vAff = vec3(vUv * gl_Position.w, gl_Position.w);
+    #endif`);
+  shader.fragmentShader = 'varying vec3 vAff;\n' + shader.fragmentShader.replace('#include <map_fragment>',
+    `#ifdef USE_MAP
+      vec2 warpUv = mix(vUv, vAff.xy / max(vAff.z, 0.001), 0.25);
+      vec4 texelColor = texture2D(map, warpUv);
+      texelColor = mapTexelToLinear(texelColor);
+      diffuseColor *= texelColor;
+    #endif`);
+}
+function lam(opts) { const m = new THREE.MeshLambertMaterial(opts); m.onBeforeCompile = psxPatch; return m; }
+function basic(opts) { const m = new THREE.MeshBasicMaterial(opts); m.onBeforeCompile = psxPatch; return m; }
+const MAT = {
+  snow: lam({ map: TEX.snow }), bark: lam({ map: TEX.bark }), wood: lam({ map: TEX.wood }),
+  dwood: lam({ map: TEX.wood, color: 0x8a7468 }), metal: lam({ map: TEX.metal }),
+  white: lam({ color: 0xc8d4e4, map: TEX.snow }), black: lam({ color: 0x141418 }),
+  red: lam({ color: 0xb01c24, emissive: 0x3a0508 }), truck: lam({ map: TEX.metal, color: 0x9a3b30 }),
+  glass: lam({ color: 0x23384d, emissive: 0x0a1420 }), tent: lam({ color: 0x5d6b3a }),
+  ice: lam({ map: TEX.ice }), glow: basic({ color: 0xffb04a }),
+  paper: lam({ color: 0xf0e6c0, emissive: 0x77704a }), print: lam({ color: 0x4d5a74 })
+};
+
+// permukaan datar di atas tanah diberi polygon offset agar tidak z-fighting akibat vertex jitter
+MAT.floorCabin = lam({ map: TEX.wood, color: 0x8a7468 });
+MAT.floorChurch = lam({ map: TEX.wood });
+[MAT.floorCabin, MAT.floorChurch, MAT.ice, MAT.print].forEach((m, i) => {
+  m.polygonOffset = true; m.polygonOffsetFactor = i === 3 ? -6 : -3; m.polygonOffsetUnits = i === 3 ? -6 : -3;
+});
+
+/* ===================== HELPER GEOMETRI & TABRAKAN ===================== */
+const boxes = [], mboxes = [], circles = [], grid = {};
+function addCircle(x, z, r, sightR) {
+  const c = { x, z, r, s: sightR || 0 };
+  circles.push(c);
+  const k = Math.floor(x / 4) + ',' + Math.floor(z / 4);
+  (grid[k] = grid[k] || []).push(c);
+}
+function addBox(cx, cz, w, d, h, list) {
+  const b = { x1: cx - w / 2, x2: cx + w / 2, z1: cz - d / 2, z2: cz + d / 2, h: h, on: true };
+  (list || boxes).push(b);
+  return b;
+}
+function boxGeo(w, h, d) {
+  const g = new THREE.BoxGeometry(w, h, d, Math.max(1, Math.ceil(w / 1.1)), Math.max(1, Math.ceil(h / 1.1)), Math.max(1, Math.ceil(d / 1.1)));
+  const uv = g.attributes.uv, n = g.attributes.normal;
+  for (let i = 0; i < uv.count; i++) {
+    let su = w, sv = h;
+    if (Math.abs(n.getX(i)) > 0.5) su = d;
+    else if (Math.abs(n.getY(i)) > 0.5) sv = d;
+    uv.setXY(i, uv.getX(i) * su / 2, uv.getY(i) * sv / 2);
+  }
+  return g;
+}
+function mk(geo, mat, x, y, z, parent) {
+  const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); (parent || scene).add(m); return m;
+}
+function box(w, h, d, mat, x, y, z, parent) { return mk(boxGeo(w, h, d), mat, x, y, z, parent); }
+function solid(w, h, d, mat, x, z) { box(w, h, d, mat, x, h / 2, z); return addBox(x, z, w, d, h); }
+function mergeColored(parts) {
+  const pos = [], nor = [], col = [];
+  parts.forEach(p => {
+    const g = p[0].toNonIndexed(), c = new THREE.Color(p[1]);
+    const a = g.attributes.position.array, b = g.attributes.normal.array;
+    for (let i = 0; i < a.length; i++) { pos.push(a[i]); nor.push(b[i]); }
+    for (let i = 0; i < a.length / 3; i++) col.push(c.r, c.g, c.b);
+  });
+  const out = new THREE.BufferGeometry();
+  out.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  out.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+  out.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  return out;
+}
+function sign(x, z, ry, lines) {
+  const tex = canvasTex(128, 64, g => {
+    g.fillStyle = '#6a4a2c'; g.fillRect(0, 0, 128, 64);
+    g.strokeStyle = '#e8d8a8'; g.lineWidth = 3; g.strokeRect(3, 3, 122, 58);
+    g.fillStyle = '#fff2c8'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = 'bold 14px monospace';
+    lines.forEach((t, i) => g.fillText(t, 64, 32 + (i - (lines.length - 1) / 2) * 18, 116));
+  });
+  const grp = new THREE.Group(); grp.position.set(x, 0, z); grp.rotation.y = ry; scene.add(grp);
+  box(0.14, 1.4, 0.14, MAT.dwood, 0, 0.7, -0.06, grp);
+  mk(new THREE.PlaneGeometry(1.7, 0.85, 3, 2), lam({ map: tex, emissive: 0x222018 }), 0, 1.45, 0.06, grp);
+  box(1.75, 0.9, 0.04, MAT.dwood, 0, 1.45, 0, grp);
+  box(1.8, 0.1, 0.16, MAT.white, 0, 1.95, 0, grp);
+  addCircle(x, z, 0.25);
+}
+
+/* ===================== DUNIA ===================== */
+const PATHS = [
+  [[0, 65], [2, 55], [-5, 47], [-8, 41.5]],
+  [[-8, 41.5], [-14, 41], [-24, 30], [-40, 18], [-50, 13.5]],
+  [[-8, 41.5], [0, 40], [8, 34], [28, 21], [39, 14]],
+  [[39, 14], [44, -1], [43, -20], [36, -34]],
+  [[36, -37], [14, -34], [-4, -38], [-18, -40]],
+  [[-50, 13.5], [-41, 13], [-39, -10], [-34, -27], [-23, -39]],
+  [[-18, -40], [-10, -55], [0, -65], [0, -76]]
+];
+const CLEAR = [[0, 69, 7], [-8, 36, 10], [-50, 5, 12.5], [48, 12, 17], [36, -38, 10], [-22, -44, 11], [0, -72, 7]];
+const NODES = [];
+PATHS.forEach(p => p.forEach(n => { if (n[1] > -70) NODES.push(n); }));
+function segDist(px, pz, ax, az, bx, bz) {
+  const dx = bx - ax, dz = bz - az, l = dx * dx + dz * dz || 1;
+  const t = clamp(((px - ax) * dx + (pz - az) * dz) / l, 0, 1);
+  return Math.hypot(px - ax - dx * t, pz - az - dz * t);
+}
+function blocked(x, z, pad) {
+  if (CLEAR.some(c => dist2d(x, z, c[0], c[1]) < c[2] + pad)) return true;
+  return PATHS.some(p => p.some((n, i) => i > 0 && segDist(x, z, p[i - 1][0], p[i - 1][1], n[0], n[1]) < 2.6 + pad));
+}
+const chunks = [], lanterns = [];
+let doorPivot, doorBox, doorOpenBox, gateL, gateR, gateBox, towerLamp, genLamp, starPoints;
+
+function buildWorld() {
+  // tanah
+  const gg = new THREE.PlaneGeometry(210, 210, 150, 150);
+  gg.rotateX(-Math.PI / 2);
+  const guv = gg.attributes.uv;
+  for (let i = 0; i < guv.count; i++) guv.setXY(i, guv.getX(i) * 60, guv.getY(i) * 60);
+  mk(gg, MAT.snow, 0, 0, 0);
+  // cahaya
+  scene.add(new THREE.AmbientLight(0x66779c, 0.62));
+  const moon = new THREE.DirectionalLight(0x8fa6d8, 0.34); moon.position.set(-30, 50, 20); scene.add(moon);
+  mk(new THREE.CircleGeometry(5, 10), new THREE.MeshBasicMaterial({ color: 0x9fb0cc, fog: false }), -60, 55, -120).lookAt(0, 0, 0);
+  const sp = [];
+  for (let i = 0; i < 350; i++) { const a = rand(0, 6.283), e = rand(0.15, 1.5); sp.push(Math.cos(a) * Math.cos(e) * 150, Math.sin(e) * 150, Math.sin(a) * Math.cos(e) * 150); }
+  const sg = new THREE.BufferGeometry(); sg.setAttribute('position', new THREE.Float32BufferAttribute(sp, 3));
+  starPoints = new THREE.Points(sg, new THREE.PointsMaterial({ color: 0x8894b0, size: 1, sizeAttenuation: false, fog: false }));
+  scene.add(starPoints);
+  buildTruck(); buildCabin(); buildChurch(); buildLake(); buildCamp(); buildStation(); buildBorder();
+  buildForest(); buildMarkers(); buildBushes();
+  sign(-4, 62, 0.2, ['BLACKPINE FOREST', 'YUKON, CANADA']);
+  sign(-4.5, 50, 0.5, ['RANGER STATION', '↑ 100 m']);
+  sign(-2.5, 43, -0.2, ['BEWARE OF BEARS', 'DO NOT FEED']);
+  sign(-12.5, 44, 0.6, ['← CHURCH', 'LAKE →']);
+  sign(-47, 17.5, 0.3, ['ST. ANDREW', 'CHURCH 1912']);
+  sign(31, 22, -0.9, ['FROZEN LAKE', 'DANGER: THIN ICE']);
+  sign(32.5, -31, 0.5, ['CAMPGROUND', 'BEAR COUNTRY']);
+  sign(-14, -37.5, 0.9, ['RADIO STATION', 'AUTHORIZED ONLY']);
+  sign(4.5, -68, 0, ['EXIT GATE', 'HWY 1 →']);
+}
+
+function buildTruck() {
+  const x = 1.8, z = 67.8;
+  box(2.1, 0.6, 4.3, MAT.truck, x, 0.85, z);
+  box(1.9, 0.85, 1.5, MAT.truck, x, 1.55, z - 0.3);
+  box(1.95, 0.5, 1.1, MAT.glass, x, 1.65, z - 0.3);
+  box(2, 0.12, 1.55, MAT.white, x, 2.03, z - 0.3);
+  const hood = box(1.8, 0.08, 1.2, MAT.truck, x, 1.65, z - 1.8); hood.rotation.x = 0.7;
+  [-1, 1].forEach(s => {
+    box(0.15, 0.4, 1.7, MAT.truck, x + s * 0.96, 1.3, z + 1.25);
+    [-1.5, 1.4].forEach(o => { mk(new THREE.CylinderGeometry(0.45, 0.45, 0.35, 8), MAT.black, x + s * 1.0, 0.45, z + o).rotation.z = Math.PI / 2; });
+    box(0.3, 0.18, 0.1, MAT.paper, x + s * 0.65, 0.95, z - 2.18);
+  });
+  addBox(x, z, 2.3, 4.4, 2);
+}
+
+function buildCabin() {
+  const x = -8, z = 36;
+  solid(8.3, 3, 0.3, MAT.wood, x, 32.5);
+  solid(0.3, 3, 7, MAT.wood, -12, z);
+  solid(0.3, 3, 7, MAT.wood, -4, z);
+  solid(3.1, 3, 0.3, MAT.wood, -10.45, 39.5);
+  solid(3.1, 3, 0.3, MAT.wood, -5.55, 39.5);
+  box(1.8, 0.7, 0.3, MAT.wood, x, 2.65, 39.5);
+  box(8, 0.04, 7, MAT.floorCabin, x, 0.01, z);
+  [-1, 1].forEach(s => {
+    const r = box(9, 0.18, 4.3, MAT.white, x, 3.9, z + s * 1.85); r.rotation.x = s * 0.45;
+    box(0.3, 0.9, 5, MAT.wood, x + s * 4, 3.3, z);
+  });
+  box(0.7, 1.8, 0.7, MAT.metal, -5, 4.3, 34);
+  solid(1.8, 0.9, 1, MAT.dwood, x, 34);
+  box(1.2, 0.02, 0.7, MAT.paper, x, 0.92, 34);
+  solid(0.8, 0.8, 0.8, MAT.dwood, -11.1, 34.2);
+  solid(1, 0.6, 2.2, MAT.tent, -4.75, 34.2);
+  box(0.06, 0.8, 1.2, MAT.paper, -11.82, 1.8, 36.5);
+  // pintu
+  doorPivot = new THREE.Group(); doorPivot.position.set(-8.9, 0, 39.45); scene.add(doorPivot);
+  box(1.8, 2.3, 0.12, MAT.dwood, 0.9, 1.15, 0, doorPivot);
+  box(0.12, 0.12, 0.25, MAT.metal, 1.55, 1.1, 0, doorPivot);
+  doorBox = addBox(-8, 39.5, 1.8, 0.3, 3);
+  doorOpenBox = addBox(-8.9, 38.55, 0.14, 1.7, 2.3);
+  addBox(-8, 39.6, 1.9, 0.5, 3, mboxes);
+  lanterns.push({ x: -8, y: 2.5, z: 35.5 });
+  mk(new THREE.BoxGeometry(0.2, 0.25, 0.2), MAT.glow, -8, 2.7, 35.5);
+}
+
+function buildChurch() {
+  const x = -50;
+  solid(10.3, 4.5, 0.35, MAT.dwood, x, -3);
+  solid(0.35, 4.5, 14, MAT.dwood, -55, 4);
+  solid(0.35, 4.5, 14, MAT.dwood, -45, 4);
+  solid(4, 4.5, 0.35, MAT.dwood, -53, 11);
+  solid(4, 4.5, 0.35, MAT.dwood, -47, 11);
+  box(2, 1.7, 0.35, MAT.dwood, x, 3.65, 11);
+  box(10, 0.04, 14, MAT.floorChurch, x, 0.01, 4);
+  [-1, 1].forEach(s => { const r = box(6.2, 0.2, 14.6, MAT.white, x + s * 2.6, 6, 4); r.rotation.z = -s * 0.55; });
+  box(6, 1.6, 0.3, MAT.dwood, x, 5.2, 11); box(6, 1.6, 0.3, MAT.dwood, x, 5.2, -3);
+  box(2.2, 4, 2.2, MAT.wood, x, 7.3, 9.9);
+  mk(new THREE.ConeGeometry(1.8, 2.8, 4), MAT.white, x, 10.7, 9.9).rotation.y = Math.PI / 4;
+  box(0.16, 1.4, 0.16, MAT.wood, x, 12.6, 9.9); box(0.8, 0.16, 0.16, MAT.wood, x, 12.8, 9.9);
+  [2, 4, 6, 8].forEach(pz => [-52.6, -47.4].forEach(px => {
+    solid(2.6, 0.55, 0.5, MAT.wood, px, pz); box(2.6, 0.6, 0.1, MAT.wood, px, 0.85, pz + 0.22);
+  }));
+  solid(2.2, 1.1, 0.8, MAT.wood, x, -1.7);
+  box(0.2, 2, 0.1, MAT.wood, x, 2.7, -2.75); box(1.1, 0.2, 0.1, MAT.wood, x, 3.1, -2.75);
+  [-1.6, 1.6].forEach(o => { box(0.08, 0.4, 0.08, MAT.paper, x + o * 0.5, 1.3, -1.7); mk(new THREE.BoxGeometry(0.07, 0.12, 0.07), MAT.glow, x + o * 0.5, 1.58, -1.7); });
+  addBox(x, 11.1, 2.1, 0.6, 3, mboxes);
+  lanterns.push({ x: x, y: 2.5, z: 0 });
+}
+
+function buildLake() {
+  const g = new THREE.CircleGeometry(14, 24); g.rotateX(-Math.PI / 2);
+  const uv = g.attributes.uv;
+  for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * 5, uv.getY(i) * 5);
+  mk(g, MAT.ice, 48, 0.03, 12);
+  for (let i = 0; i < 40; i++) {
+    const a = i / 40 * 6.283, x = 48 + Math.cos(a) * 14.8, z = 12 + Math.sin(a) * 14.8;
+    if (PATHS.some(p => p.some((n, k) => k > 0 && segDist(x, z, p[k - 1][0], p[k - 1][1], n[0], n[1]) < 3.5))) continue;
+    const r = rand(0.4, 0.9);
+    mk(new THREE.DodecahedronGeometry(r), MAT.metal, x, r * 0.3, z).rotation.set(rand(0, 3), rand(0, 3), 0);
+    addCircle(x, z, r * 0.85);
+  }
+  solid(2.4, 2.4, 2.4, MAT.wood, 53, 8);
+  box(2.8, 0.25, 2.8, MAT.white, 53, 2.5, 8);
+  box(0.9, 1.6, 0.05, MAT.black, 53, 0.8, 9.23);
+  solid(0.7, 0.8, 0.7, MAT.dwood, 53, 10.4);
+  mk(new THREE.CylinderGeometry(0.6, 0.6, 0.02, 8), MAT.black, 46, 0.05, 8);
+}
+
+function buildCamp() {
+  [[33, -41.5, 0x5d6b3a], [40.5, -35.5, 0x7a4a28]].forEach(t => {
+    const c = mk(new THREE.ConeGeometry(2, 1.9, 4, 3), lam({ color: t[2] }), t[0], 0.95, t[1]); c.rotation.y = Math.PI / 4;
+    mk(new THREE.ConeGeometry(0.55, 0.55, 4), MAT.white, t[0], 1.7, t[1]).rotation.y = Math.PI / 4;
+    box(0.7, 0.9, 0.05, MAT.black, t[0], 0.45, t[1] + 1.15);
+    addBox(t[0], t[1], 2.5, 2.5, 1.8);
+  });
+  for (let i = 0; i < 8; i++) { const a = i / 8 * 6.283; mk(new THREE.DodecahedronGeometry(0.22), MAT.metal, 36 + Math.cos(a) * 0.8, 0.1, -38 + Math.sin(a) * 0.8); }
+  [0.6, -0.9].forEach(r => { box(1.1, 0.18, 0.18, MAT.black, 36, 0.15, -38).rotation.y = r; });
+  addCircle(36, -38, 0.9);
+  solid(1.8, 0.45, 0.5, MAT.bark, 33.6, -37);
+}
+
+function buildStation() {
+  solid(2.2, 1.2, 1.2, MAT.metal, -20, -44);
+  box(1, 0.35, 0.8, MAT.red, -20.4, 1.37, -44);
+  mk(new THREE.CylinderGeometry(0.12, 0.12, 0.8, 6), MAT.black, -19.2, 1.6, -44);
+  genLamp = mk(new THREE.BoxGeometry(0.18, 0.18, 0.1), basic({ color: 0x550000 }), -19.3, 0.9, -43.37);
+  solid(1.1, 1.3, 0.6, MAT.metal, -25, -45.5);
+  box(0.7, 0.4, 0.05, MAT.glass, -25, 1, -45.17);
+  box(0.12, 0.12, 0.1, MAT.red, -24.75, 0.65, -45.16);
+  const tx = -28.5, tz = -49;
+  [-1, 1].forEach(a => [-1, 1].forEach(b => {
+    const leg = box(0.18, 18.2, 0.18, MAT.metal, tx + a * 0.9, 9, tz + b * 0.9);
+    leg.rotation.z = a * 0.045; leg.rotation.x = -b * 0.045;
+  }));
+  for (let y = 2; y < 18; y += 2.2) {
+    const w = 2.6 - y * 0.085;
+    [-1, 1].forEach(s => { box(w, 0.09, 0.09, MAT.red, tx, y, tz + s * w / 2); box(0.09, 0.09, w, MAT.red, tx + s * w / 2, y, tz); });
+  }
+  box(0.1, 3, 0.1, MAT.metal, tx, 19, tz);
+  towerLamp = mk(new THREE.BoxGeometry(0.5, 0.5, 0.5), new THREE.MeshBasicMaterial({ color: 0x330000, fog: false }), tx, 20.6, tz);
+  addBox(tx, tz, 2.8, 2.8, 4);
+  solid(0.8, 0.8, 0.8, MAT.dwood, -15.8, -47);
+  box(0.16, 3.4, 0.16, MAT.dwood, -22, 1.7, -46.5);
+  mk(new THREE.BoxGeometry(0.3, 0.3, 0.3), MAT.glow, -22, 3.45, -46.5);
+  lanterns.push({ x: -22, y: 3.3, z: -46 }); addCircle(-22, -46.5, 0.2);
+}
+
+function buildBorder() {
+  const posts = [];
+  for (let v = -77; v <= 77; v += 2.2) {
+    posts.push([v, 77], [-77, v], [77, v]);
+    if (Math.abs(v) > 3) posts.push([v, -77]);
+  }
+  const pm = new THREE.InstancedMesh(new THREE.BoxGeometry(0.22, 1.7, 0.22), MAT.dwood, posts.length);
+  const d = new THREE.Object3D();
+  posts.forEach((p, i) => { d.position.set(p[0], 0.85, p[1]); d.updateMatrix(); pm.setMatrixAt(i, d.matrix); });
+  pm.frustumCulled = false; scene.add(pm);
+  [0.7, 1.35].forEach(y => {
+    box(154, 0.12, 0.08, MAT.wood, 0, y, 77); box(0.08, 0.12, 154, MAT.wood, -77, y, 0); box(0.08, 0.12, 154, MAT.wood, 77, y, 0);
+    box(74, 0.12, 0.08, MAT.wood, -40, y, -77); box(74, 0.12, 0.08, MAT.wood, 40, y, -77);
+  });
+  [-3, 3].forEach(x => { solid(0.6, 4, 0.6, MAT.bark, x, -76.4); });
+  box(7, 0.5, 0.4, MAT.wood, 0, 4.1, -76.4); box(7.1, 0.15, 0.5, MAT.white, 0, 4.42, -76.4);
+  gateL = new THREE.Group(); gateL.position.set(-2.7, 0, -76.4); scene.add(gateL);
+  gateR = new THREE.Group(); gateR.position.set(2.7, 0, -76.4); scene.add(gateR);
+  [[gateL, 1], [gateR, -1]].forEach(g => {
+    for (let i = 0; i < 6; i++) box(0.12, 2.6, 0.1, MAT.metal, g[1] * (0.2 + i * 0.47), 1.35, 0, g[0]);
+    [0.5, 2.3].forEach(y => box(2.65, 0.14, 0.14, MAT.metal, g[1] * 1.35, y, 0, g[0]));
+  });
+  gateBox = addBox(0, -76.4, 6, 0.6, 2.6);
+}
+
+function buildForest() {
+  const cones = [];
+  [[1.75, 2.3, 2.5], [1.4, 2.1, 3.7], [1.0, 1.9, 4.9]].forEach(c => {
+    const a = new THREE.ConeGeometry(c[0], c[1], 7, 2, true); a.translate(0, c[2], 0);
+    const s = new THREE.ConeGeometry(c[0] * 0.54, c[1] * 0.5, 7, 1, true); s.translate(0, c[2] + c[1] * 0.26, 0);
+    cones.push([a, 0x274a3c], [s, 0xbccbe0]);
+  });
+  const foliageGeo = mergeColored(cones);
+  const foliageMat = lam({ vertexColors: true, side: THREE.DoubleSide });
+  const trunkGeo = new THREE.CylinderGeometry(0.17, 0.3, 2.4, 6, 2); trunkGeo.translate(0, 1.2, 0);
+  const cells = {};
+  for (let gx = -92; gx <= 92; gx += 4.4) for (let gz = -92; gz <= 92; gz += 4.4) {
+    const x = gx + rand(-1.5, 1.5), z = gz + rand(-1.5, 1.5), outside = Math.abs(x) > 77 || Math.abs(z) > 77;
+    if (blocked(x, z, 0.8) && !(z < -79 && Math.abs(x) > 4)) continue;
+    if (Math.abs(x) < 4 && z < -68) continue;
+    if (Math.abs(Math.abs(x) - 77) < 1 || Math.abs(Math.abs(z) - 77) < 1) continue;
+    if (Math.random() < 0.08) continue;
+    const s = rand(0.8, 1.45);
+    const k = Math.floor((x + 100) / 32) + ',' + Math.floor((z + 100) / 32);
+    (cells[k] = cells[k] || []).push([x, z, s, rand(0, 6.28)]);
+    if (!outside) addCircle(x, z, 0.32 * s, 0.75 * s);
+  }
+  const d = new THREE.Object3D();
+  Object.keys(cells).forEach(k => {
+    const list = cells[k], ij = k.split(',').map(Number);
+    const tr = new THREE.InstancedMesh(trunkGeo, MAT.bark, list.length);
+    const fo = new THREE.InstancedMesh(foliageGeo, foliageMat, list.length);
+    list.forEach((t, i) => {
+      d.position.set(t[0], 0, t[1]); d.scale.setScalar(t[2]); d.rotation.set(0, t[3], 0); d.updateMatrix();
+      tr.setMatrixAt(i, d.matrix); fo.setMatrixAt(i, d.matrix);
+    });
+    tr.frustumCulled = fo.frustumCulled = false;
+    scene.add(tr, fo);
+    chunks.push({ x: ij[0] * 32 - 84, z: ij[1] * 32 - 84, a: tr, b: fo });
+  });
+  // batu dan tumpukan salju
+  const scatter = (geo, mat, count, pad, fn) => {
+    const m = new THREE.InstancedMesh(geo, mat, count);
+    let i = 0, tries = 0;
+    while (i < count && tries++ < 4000) {
+      const x = rand(-73, 73), z = rand(-73, 73);
+      if (blocked(x, z, pad)) continue;
+      fn(d, x, z); d.updateMatrix(); m.setMatrixAt(i++, d.matrix);
+    }
+    m.count = i; m.frustumCulled = false; scene.add(m);
+  };
+  scatter(new THREE.DodecahedronGeometry(1), MAT.metal, 90, 1.2, (o, x, z) => {
+    const s = rand(0.4, 1.1); o.position.set(x, s * 0.3, z); o.scale.set(s, s * 0.8, s); o.rotation.set(0, rand(0, 6), 0); addCircle(x, z, s * 0.85, s > 0.9 ? s * 0.8 : 0);
+  });
+  scatter(new THREE.SphereGeometry(1, 7, 4), MAT.white, 260, -0.4, (o, x, z) => {
+    o.position.set(x, -0.05, z); o.scale.set(rand(0.7, 1.8), rand(0.15, 0.35), rand(0.7, 1.8)); o.rotation.set(0, rand(0, 6), 0);
+  });
+}
+
+const printGeo = new THREE.PlaneGeometry(0.2, 0.38); printGeo.rotateX(-Math.PI / 2);
+function makePrint(x, z, ry, size) {
+  const m = mk(printGeo, MAT.print, x, 0.045, z); m.rotation.y = ry; if (size) m.scale.setScalar(size); return m;
+}
+function buildMarkers() {
+  let n = 0;
+  PATHS.forEach(p => {
+    for (let i = 1; i < p.length; i++) {
+      const a = p[i - 1], b = p[i], dx = b[0] - a[0], dz = b[1] - a[1], l = Math.hypot(dx, dz);
+      for (let s = 3; s < l; s += 6.5) {
+        const x = a[0] + dx / l * s - dz / l * 2, z = a[1] + dz / l * s + dx / l * 2;
+        if (CLEAR.slice(0, 6).some((c, k) => k !== 0 && dist2d(x, z, c[0], c[1]) < c[2] - 3)) continue;
+        n++;
+        box(0.1, 1.3, 0.1, MAT.dwood, x, 0.65, z);
+        if (n % 3 === 0) { mk(new THREE.BoxGeometry(0.22, 0.28, 0.22), MAT.glow, x, 1.45, z); lanterns.push({ x, y: 1.7, z }); }
+        else { box(0.14, 0.14, 0.14, MAT.red, x, 1.2, z); box(0.05, 0.32, 0.12, MAT.red, x + 0.07, 1.0, z).rotation.z = 0.35; }
+        addCircle(x, z, 0.12);
+      }
+    }
+  });
+  // jejak kaki dari pickup ke pondok
+  const p = PATHS[0];
+  for (let i = 1; i < p.length; i++) {
+    const a = p[i - 1], b = p[i], dx = b[0] - a[0], dz = b[1] - a[1], l = Math.hypot(dx, dz);
+    for (let s = 0, k = 0; s < l; s += 0.75, k++) {
+      const side = k % 2 ? 0.18 : -0.18;
+      makePrint(a[0] + dx / l * s - dz / l * side - 0.3, a[1] + dz / l * s + dx / l * side, Math.atan2(-dx, -dz), 1.15);
+    }
+  }
+}
+
+/* ===================== BENDA PENTING ===================== */
+function makeJerry(x, z) {
+  const g = new THREE.Group(); g.position.set(x, 0, z); scene.add(g);
+  box(0.55, 0.65, 0.3, MAT.red, 0, 0.35, 0, g); box(0.3, 0.08, 0.08, MAT.red, -0.06, 0.76, 0, g);
+  box(0.1, 0.2, 0.1, MAT.black, 0.2, 0.75, 0, g); box(0.4, 0.04, 0.32, MAT.metal, 0, 0.4, 0, g);
+  return g;
+}
+function makeNote(x, y, z) {
+  const g = new THREE.Group(); g.position.set(x, y, z); scene.add(g);
+  box(0.3, 0.02, 0.4, MAT.paper, 0, 0, 0, g).rotation.y = 0.4;
+  mk(new THREE.OctahedronGeometry(0.06), MAT.glow, 0, 0.3, 0, g);
+  return g;
+}
+const FUEL_POS = [[-46.6, -0.8, 'Gereja Tua'], [50, 10.5, 'Danau Beku'], [39.8, -40, 'Perkemahan']];
+const NOTE_POS = [[-11.1, 0.83, 34.2], [-50, 1.13, -1.6], [33.6, 0.48, -37], [53, 0.83, 10.4], [-15.8, 0.83, -47]];
+const NOTES = [
+  "Hari ke-3.\nTom lolos lewat gerbang. Aku melihat lampu belakang mobilnya mengecil. Aku tidak marah. Sungguh.\nMalam ini sesuatu di antara pohon memanggilku dengan suara ibuku. Ibuku sudah meninggal enam tahun lalu.",
+  "Hari ke-11.\nAku tidur di gereja. Loncengnya berbunyi sendiri, padahal talinya putus.\nSi Kaki Besar berdiri di luar. Ia tidak menggedor. Ia hanya berbisik, \"Kau lapar?\"\nAku lapar sekali.",
+  "Hari ke-29.\nKukuku lepas. Yang tumbuh lebih panjang. Bulu cokelat tebal menutupi lenganku.\nAku tidak kedinginan lagi.\nItu yang paling membuatku takut.\nJejak di sekitar tendaku sangat besar. Aku baru sadar itu jejakku.",
+  "Hari ke-??\nAku melihat bayanganku di es danau. Terlalu besar. Penuh bulu.\nAku memukul es sampai retak supaya tidak perlu melihatnya.\nKalau kau bertemu Si Kaki Besar, ketahuilah: dulu ia juga menunggu dijemput.",
+  "Tom.\nAku hampir lupa cara menulis namaku. Tapi namamu masih kuingat.\nSuara di radio itu aku. Yang mengejarmu juga aku.\nSebelum aku menangkapmu... panggil aku. Panggil namaku.\n— J A C"
+];
+let flashItem, fuelItems = [], noteItems = [];
+function buildItems() {
+  flashItem = new THREE.Group(); flashItem.position.set(1.8, 1.22, 70.1); scene.add(flashItem);
+  mk(new THREE.CylinderGeometry(0.07, 0.07, 0.4, 6), lam({ color: 0x666a72, emissive: 0x333333 }), 0, 0, 0, flashItem).rotation.z = Math.PI / 2;
+  mk(new THREE.CylinderGeometry(0.11, 0.08, 0.12, 6), MAT.glow, 0.24, 0, 0, flashItem).rotation.z = -Math.PI / 2;
+  fuelItems = FUEL_POS.map(p => makeJerry(p[0], p[1]));
+  noteItems = NOTE_POS.map(p => makeNote(p[0], p[1], p[2]));
+}
+
+/* ===================== MAKHLUK ===================== */
+function makeCreature() {
+  const g = new THREE.Group();
+  const fur = lam({ color: 0x5a3f2a, emissive: 0x1c120b }), skin = lam({ color: 0x8a6a54, emissive: 0x241810 });
+  const dark = lam({ color: 0x140b08 }), tooth = lam({ color: 0xcfc3a8 });
+  const ball = (r, x, y, z, p, m) => mk(new THREE.SphereGeometry(r, 7, 5), m || fur, x, y, z, p);
+  const limb = (x, y, len, r, foot) => {
+    const p = new THREE.Group(); p.position.set(x, y, 0); g.add(p);
+    mk(new THREE.CylinderGeometry(r, r * 0.8, len * 0.52, 6, 2), fur, 0, -len * 0.25, 0, p);
+    mk(new THREE.CylinderGeometry(r * 0.85, r * 0.65, len * 0.52, 6, 2), fur, 0, -len * 0.74, 0.02, p);
+    ball(r * 0.9, 0, -len * 0.5, 0.02, p);
+    if (foot) box(0.36, 0.16, 0.66, skin, 0, -len + 0.06, 0.18, p);
+    else ball(r, 0, -len, 0.03, p, skin);
+    return p;
+  };
+  const legs = [limb(-0.28, 1.45, 1.45, 0.22, true), limb(0.28, 1.45, 1.45, 0.22, true)];
+  ball(0.42, 0, 1.55, 0, g);
+  mk(new THREE.CylinderGeometry(0.66, 0.4, 1.05, 8, 3), fur, 0, 2.02, 0, g).scale.z = 0.75;
+  ball(0.33, -0.55, 2.42, 0, g); ball(0.33, 0.55, 2.42, 0, g); ball(0.42, 0, 2.45, -0.12, g);
+  const arms = [limb(-0.78, 2.4, 1.75, 0.19), limb(0.78, 2.4, 1.75, 0.19)];
+  arms[0].rotation.z = -0.1; arms[1].rotation.z = 0.1;
+  const head = new THREE.Group(); head.position.set(0, 2.75, 0.18); g.add(head);
+  ball(0.3, 0, 0, 0, head);
+  mk(new THREE.ConeGeometry(0.22, 0.34, 7), fur, 0, 0.26, -0.05, head);
+  box(0.34, 0.3, 0.08, skin, 0, -0.04, 0.26, head);
+  box(0.4, 0.09, 0.12, fur, 0, 0.11, 0.29, head);
+  box(0.12, 0.09, 0.08, dark, 0, -0.04, 0.32, head);
+  box(0.2, 0.07, 0.04, dark, 0, -0.14, 0.31, head);
+  [-0.06, 0.06].forEach(x => box(0.035, 0.05, 0.02, tooth, x, -0.13, 0.335, head));
+  const eyeMat = new THREE.MeshBasicMaterial({ color: 0xffa030, fog: false });
+  [-0.09, 0.09].forEach(x => box(0.05, 0.035, 0.03, eyeMat, x, 0.045, 0.32, head));
+  g.userData = { legs, arms, head, eyeMat };
+  g.visible = false; scene.add(g);
+  return g;
+}
+function animateCreature(g, t, amp) {
+  const u = g.userData, s = Math.sin(t) * amp;
+  u.legs[0].rotation.x = s; u.legs[1].rotation.x = -s;
+  u.arms[0].rotation.x = -s * 0.7 - amp * 0.3; u.arms[1].rotation.x = s * 0.7 - amp * 0.3;
+  u.head.rotation.z = Math.random() < 0.025 ? rand(-0.5, 0.5) : u.head.rotation.z * 0.92;
+}
+function makeJack() {
+  const g = new THREE.Group();
+  const coat = lam({ color: 0x7a3328, emissive: 0x331510 }), skin = lam({ color: 0xd8a98a, emissive: 0x4a3426 }), jeans = lam({ color: 0x33456a, emissive: 0x111828 });
+  [-0.15, 0.15].forEach(x => box(0.22, 0.85, 0.24, jeans, x, 0.43, 0, g));
+  box(0.62, 0.75, 0.34, coat, 0, 1.23, 0, g);
+  [-0.42, 0.42].forEach(x => box(0.17, 0.72, 0.2, coat, x, 1.22, 0, g));
+  box(0.34, 0.36, 0.32, skin, 0, 1.8, 0, g); box(0.38, 0.14, 0.36, MAT.black, 0, 2.02, 0, g);
+  [-0.08, 0.08].forEach(x => box(0.05, 0.04, 0.02, MAT.black, x, 1.83, 0.17, g));
+  g.visible = false; scene.add(g);
+  return g;
+}
+
+/* ===================== STATE ===================== */
+let mode = 'loading', pauseFrom = 'play', settingsFrom = 'menu';
+let S = null, checkpoint = null;
+const P = { x: 0, z: 73.5, yaw: 0, pitch: 0, stamina: 100, tired: false, crouch: false, eye: 1.65, bob: 0, stepN: 0, vx: 0, vz: 0, moving: false, running: false, rest: 0 };
+const M = { state: 'off', x: 0, z: 0, tx: 0, tz: 0, yaw: 0, t: 0, detect: 0, lost: 0, lx: 0, lz: 0, stuck: 0, side: 1, sideT: 0, ghostT: 0, safe: 0, roar: 0, anim: 0, growlT: 5 };
+const keys = {};
+let timers = [], tempPrints = [], playerPrints = [], printIdx = 0;
+let flashOn = false, flickerT = 0, fuelling = 0, sens = 1;
+let monster, ghost, jack, ghostRun = null, cine = null, deadT = 0;
+let flashLight, jumpLight, pool = [], snow, snowPos;
+let storm = 0, stormT = 0, stormNext = 40, heartT = 0, breathT = 0, clockT = 0, subT = 0, titleT = 0, lanternT = 0, journal = 0;
+let typer = null, current = null;
+
+function freshState() {
+  return { chapter: 1, flash: false, inCabin: false, fuel: [false, false, false], notes: [false, false, false, false, false], filled: false, radio: false, doorClosed: false, events: {} };
+}
+const fuelCount = () => S.fuel.filter(Boolean).length;
+const noteCount = () => S.notes.filter(Boolean).length;
+const after = (sec, fn) => timers.push({ t: sec, fn });
+function say(text, dur = 4) { $('sub').textContent = text; subT = dur; }
+function chapterTitle(text) { $('title').textContent = text; $('title').style.opacity = 1; titleT = 3.5; }
+function saveCheckpoint() { checkpoint = { s: JSON.parse(JSON.stringify(S)), x: P.x, z: P.z, yaw: P.yaw }; }
+
+function applyWorld() {
+  flashItem.visible = !S.flash;
+  fuelItems.forEach((f, i) => f.visible = !S.fuel[i]);
+  noteItems.forEach((n, i) => n.visible = !S.notes[i]);
+  setDoor(S.doorClosed);
+  gateBox.on = !S.radio;
+  gateL.rotation.y = S.radio ? 1.6 : 0; gateR.rotation.y = S.radio ? -1.6 : 0;
+  genLamp.material.color.setHex(S.filled ? 0x33ff55 : 0x550000);
+  if (Sound.gen) Sound.gen.gain.value = 0;
+}
+function setDoor(closed) {
+  doorPivot.rotation.y = closed ? 0 : Math.PI / 2;
+  doorBox.on = closed; doorOpenBox.on = !closed;
+}
+function clearTransient() {
+  timers = []; ghostRun = null; rockRun = null; rockCd = 0; rock.visible = false; P.hidden = false; P.adren = false; cine = null; fuelling = 0; flickerT = 0;
+  ghost.visible = false; monster.visible = false; jack.visible = false; jack.position.y = 0;
+  monster.userData.eyeMat.color.setHex(0xffa030); monster.scale.setScalar(1);
+  tempPrints.forEach(p => scene.remove(p)); tempPrints = [];
+  playerPrints.forEach(p => p.visible = false);
+  M.state = 'off'; M.detect = 0; M.stuck = 0; M.sideT = 0; M.ghostT = 0; M.roar = 0; M.safe = 0;
+  storm = 0; stormT = 0; stormNext = rand(35, 60); jumpLight.intensity = 0;
+  Object.keys(keys).forEach(k => keys[k] = false);
+  $('sub').textContent = ''; subT = 0; $('title').style.opacity = 0; titleT = 0; $('prompt').textContent = ''; $('fade').style.opacity = 0;
+  if (typer) { clearInterval(typer); typer = null; }
+}
+function loadCheckpoint() {
+  const notes = S.notes.slice();
+  clearTransient();
+  S = JSON.parse(JSON.stringify(checkpoint.s));
+  S.notes = S.notes.map((n, i) => n || notes[i]);
+  P.x = checkpoint.x; P.z = checkpoint.z; P.yaw = checkpoint.yaw; P.pitch = 0; P.stamina = 100; P.tired = false; P.vx = P.vz = 0;
+  flashOn = S.flash;
+  applyWorld();
+  if (S.chapter >= 2 && fuelCount() >= 2) activateMonster(15);
+  chapterTitle(['', 'BAB 1 — JEJAK DI SALJU', 'BAB 2 — YANG TERTINGGAL', 'BAB 3 — FAJAR'][S.chapter]);
+}
+function startGame() {
+  S = freshState(); clearTransient();
+  P.x = 0; P.z = 73.5; P.yaw = 0; P.pitch = 0; P.stamina = 100; P.tired = false; P.vx = P.vz = 0;
+  flashOn = false; applyWorld(); saveCheckpoint();
+  chapterTitle('BAB 1 — JEJAK DI SALJU');
+  say('Tom: "Mesinnya mati... Senterku ada di bak pickup."', 6);
+  enterPlay();
+}
+
+/* ===================== LAYAR ===================== */
+function show(id) {
+  document.querySelectorAll('.screen').forEach(e => { if (e.id !== 'loading') e.classList.remove('on'); });
+  if (id) $(id).classList.add('on');
+}
+function lockPointer() {
+  if (touchOn()) { if (mode === 'pause') resumeFromPause(); return; }
+  try { const r = canvas.requestPointerLock(); if (r && r.catch) r.catch(() => {}); } catch (e) { /* browser menolak: tombol Lanjutkan tetap tersedia */ }
+}
+function enterPlay() { mode = 'play'; show(null); $('hud').style.display = 'block'; lockPointer(); }
+function pauseGame() {
+  if (mode !== 'play' && mode !== 'note' && mode !== 'cine') return;
+  pauseFrom = mode; mode = 'pause';
+  Object.keys(keys).forEach(k => keys[k] = false);
+  show('pause');
+  if (Sound.ctx) Sound.ctx.suspend();
+}
+function resumeFromPause() {
+  mode = pauseFrom;
+  show(mode === 'note' ? 'noteView' : null);
+  Sound.init();
+}
+function toMenu() {
+  mode = 'menu';
+  if (document.pointerLockElement) document.exitPointerLock();
+  S = freshState(); clearTransient(); flashOn = false; applyWorld();
+  $('hud').style.display = 'none';
+  Sound.init();
+  show('menu');
+}
+function typeText(el, text, speed, done) {
+  if (typer) clearInterval(typer);
+  let i = 0; el.textContent = '';
+  typer = setInterval(() => {
+    i++; el.textContent = text.slice(0, i);
+    if (i % 3 === 0 && text[i - 1] !== ' ') Sound.noise(0.03, 2600, 0.05, 'highpass');
+    if (i >= text.length) { clearInterval(typer); typer = null; if (done) done(); }
+  }, speed);
+}
+const INTRO = "Blackpine Forest, Yukon, Kanada. Musim dingin 1998.\n\nSetahun lalu, Tom berhasil lolos dari hutan ini.\nSahabatnya, Jack, tidak.\n\nMalam ini radio tua Tom menyala sendiri.\n\n  \"Aku masih di sini, Tom.\n   Saljunya tidak pernah berhenti.\"\n\nTom kembali.\nDi tepi hutan, pickup-nya mogok.\nDi antara pohon pinus, sesuatu yang besar, berbulu,\ndan berjalan tegak... sedang menunggu.";
+function showIntro() {
+  mode = 'intro'; show('intro'); $('bSkip').textContent = 'LEWATI';
+  Sound.radio(0.7);
+  typeText($('introText'), INTRO, 38, () => { $('bSkip').textContent = 'MASUK KE HUTAN'; });
+}
+function showEnding(isTrue) {
+  mode = 'ending';
+  if (document.pointerLockElement) document.exitPointerLock();
+  $('hud').style.display = 'none'; show('ending'); $('bEMenu').style.visibility = 'hidden';
+  $('endTitle').textContent = isTrue ? 'ENDING SEJATI — BEBAS' : 'ENDING BURUK — GEMA';
+  const text = isTrue
+    ? "Salju berhenti turun. Untuk pertama kalinya dalam setahun.\n\nTom berdiri di gerbang Blackpine sampai matahari terbit.\nRadio di sakunya berdesis sekali lagi.\n\n  \"Terima kasih sudah kembali, Tom.\"\n\nLalu hening. Jack akhirnya pulang.\n\n\nTAMAT\ngame oleh M.R.F"
+    : "Tom lolos. Lagi.\n\nTiga malam kemudian, di apartemennya di Whitehorse,\nradio tua itu menyala sendiri.\n\n  \"Aku masih di sini.\n   Saljunya tidak pernah berhenti.\"\n\nItu bukan suara Jack.\nItu suaramu sendiri.\n\n\nTAMAT (catatan: " + noteCount() + "/5 — temukan semuanya)\ngame oleh M.R.F";
+  if (!isTrue) Sound.radio(1);
+  typeText($('endText'), text, 40, () => { if (!isTrue) Sound.whisper(); });
+  setTimeout(() => { $('bEMenu').style.visibility = 'visible'; }, 2500);
+}
+function renderNote() {
+  const have = S.notes.map((v, i) => v ? i : -1).filter(i => i >= 0);
+  if (!have.length) { $('paper').innerHTML = '<h3>Catatan Jack</h3>Belum ada halaman yang ditemukan.'; return; }
+  if (have.indexOf(journal) < 0) journal = have[0];
+  $('paper').innerHTML = `<h3>Catatan Jack — halaman ${journal + 1} (${have.length}/5)</h3>` + NOTES[journal].replace(/\n/g, '<br>');
+}
+function openNote(i) { if (i !== undefined) journal = i; renderNote(); mode = 'note'; show('noteView'); Sound.noise(0.25, 3000, 0.1, 'highpass'); }
+function flipNote(dir) {
+  const have = S.notes.map((v, i) => v ? i : -1).filter(i => i >= 0);
+  if (!have.length) return;
+  journal = have[(have.indexOf(journal) + dir + have.length) % have.length];
+  renderNote();
+}
+
+/* ===================== INPUT ===================== */
+window.addEventListener('keydown', e => {
+  if (e.code === 'Tab' || ((mode === 'play' || mode === 'cine') && (e.code === 'Space' || e.ctrlKey))) e.preventDefault();
+  if (mode !== 'loading') Sound.ctx && mode !== 'pause' && Sound.init();
+  if (e.repeat) return;
+  if (mode === 'play') {
+    keys[e.code] = true;
+    if (e.code === 'KeyF') {
+      if (S.flash) { flashOn = !flashOn; Sound.tone(900, 0.05, 0.12, 'square'); }
+      else say('Senterku masih di pickup.', 2);
+    }
+    if (e.code === 'KeyE' && current) current.use();
+    if (e.code === 'Tab') openNote();
+  } else if (mode === 'note') {
+    if (e.code === 'KeyE' || e.code === 'Tab') { mode = 'play'; show(null); if (!document.pointerLockElement) lockPointer(); }
+    if (e.code === 'KeyA' || e.code === 'ArrowLeft') flipNote(-1);
+    if (e.code === 'KeyD' || e.code === 'ArrowRight') flipNote(1);
+  } else if (mode === 'cine') {
+    if (e.code === 'KeyE' && cine && cine.phase === 1) callJack();
+  }
+});
+window.addEventListener('keyup', e => { keys[e.code] = false; });
+window.addEventListener('blur', () => { Object.keys(keys).forEach(k => keys[k] = false); pauseGame(); });
+document.addEventListener('mousemove', e => {
+  if (mode !== 'play' || document.pointerLockElement !== canvas) return;
+  P.yaw -= clamp(e.movementX, -250, 250) * 0.0022 * sens;
+  P.pitch = clamp(P.pitch - clamp(e.movementY, -250, 250) * 0.0022 * sens, -1.35, 1.35);
+});
+document.addEventListener('pointerlockchange', () => {
+  if (document.pointerLockElement === canvas) {
+    if (mode === 'pause') resumeFromPause();
+    else if (mode !== 'play' && mode !== 'note' && mode !== 'cine') document.exitPointerLock();
+  } else pauseGame();
+});
+document.addEventListener('pointerlockerror', () => {
+  pauseGame(); $('pauseMsg').textContent = 'Mouse belum terkunci. Tunggu sebentar lalu klik LANJUTKAN lagi.';
+});
+canvas.addEventListener('mousedown', () => { if ((mode === 'play' || mode === 'note') && !document.pointerLockElement) lockPointer(); });
+document.addEventListener('click', () => { if (mode !== 'loading' && mode !== 'pause') Sound.init(); });
+$('bStart').onclick = () => { Sound.init(); showIntro(); };
+$('bSkip').onclick = () => { Sound.init(); startGame(); };
+$('bHow').onclick = () => show('how');
+$('bCred').onclick = () => show('credits');
+$('bSet').onclick = () => { settingsFrom = 'menu'; show('settings'); };
+$('bPSet').onclick = () => { settingsFrom = 'pause'; show('settings'); };
+document.querySelectorAll('.back').forEach(b => b.onclick = () => show(mode === 'pause' && settingsFrom === 'pause' ? 'pause' : 'menu'));
+$('bResume').onclick = () => { $('pauseMsg').textContent = 'Klik LANJUTKAN untuk kembali bermain.'; lockPointer(); };
+$('bPMenu').onclick = toMenu;
+$('bGMenu').onclick = toMenu;
+$('bEMenu').onclick = toMenu;
+$('bRetry').onclick = () => { Sound.init(); loadCheckpoint(); enterPlay(); };
+$('vol').oninput = e => { Sound.setVolume(e.target.value / 100); $('volVal').textContent = e.target.value; };
+$('sen').oninput = e => { sens = parseFloat(e.target.value); $('senVal').textContent = sens.toFixed(1); };
+
+/* ===================== INTERAKSI ===================== */
+const INTERACT = [
+  { x: 1.8, z: 70.1, can: () => !S.flash, label: () => '[E] Ambil senter', use() {
+    S.flash = true; flashOn = true; flashItem.visible = false; Sound.pick();
+    say('Jejak kaki ini... masih baru. Menuju pondok ranger. (F: senter)', 5);
+  } },
+  { x: -8, z: 34, can: () => S.chapter === 1 && S.flash, label: () => '[E] Periksa meja ranger', use() {
+    S.chapter = 2; Sound.pick(); saveCheckpoint(); chapterTitle('BAB 2 — YANG TERTINGGAL');
+    say('Peta ranger: "Generator menara radio kosong. Jerigen: gereja, danau, perkemahan."', 7);
+  } },
+  { x: -8, z: 39.5, can: () => S.doorClosed, label: () => '[E] Buka pintu', use() {
+    S.doorClosed = false; setDoor(false); Sound.noise(0.8, 500, 0.3, 'bandpass', 8, 0, 0.3);
+  } },
+  { x: -20, z: -43.3, can: () => S.chapter === 3 && !S.filled && fuelling <= 0, label: () => '[E] Isi generator', use() {
+    fuelling = 3.5; say('Mengisi bensin... jangan jauh-jauh.', 3.5);
+    for (let i = 0; i < 9; i++) Sound.noise(0.3, 600 + i * 60, 0.25, 'bandpass', 4, i * 0.38, 0.1);
+    if (M.state !== 'off' && M.safe <= 0 && M.state !== 'chase') { M.state = 'investigate'; M.tx = P.x; M.tz = P.z; }
+  } },
+  { x: -25, z: -45.1, can: () => !S.radio && S.chapter >= 2, label: () => '[E] Nyalakan menara radio', use() {
+    if (!S.filled) { say('Tidak ada listrik. Generatornya harus diisi dulu.', 3); Sound.tone(120, 0.2, 0.2, 'square'); return; }
+    startFinale();
+  } }
+];
+FUEL_POS.forEach((p, i) => INTERACT.push({
+  x: p[0], z: p[1], can: () => !S.fuel[i] && S.chapter === 2, label: () => '[E] Ambil jerigen bensin', use() { takeFuel(i); }
+}));
+FUEL_POS.forEach((p, i) => INTERACT.push({
+  x: p[0], z: p[1], can: () => !S.fuel[i] && S.chapter === 1, label: () => '[E] Jerigen bensin', use() { say('Aku belum butuh ini. Periksa pondok ranger dulu.', 3); }
+}));
+NOTE_POS.forEach((p, i) => INTERACT.push({
+  x: p[0], z: p[2], can: () => !S.notes[i], label: () => '[E] Ambil catatan', use() {
+    S.notes[i] = true; noteItems[i].visible = false; Sound.pick();
+    if (noteCount() === 5) say('Jack... itu kau. Aku harus memanggil namamu.', 6);
+    openNote(i);
+  }
+}));
+function takeFuel(i) {
+  S.fuel[i] = true; fuelItems[i].visible = false; Sound.pick();
+  const n = fuelCount();
+  if (n === 1) {
+    flickerT = 2;
+    after(1.5, () => { knock(0); say('Tok... tok... Ada yang memukul batang pohon.', 4); });
+    after(7, () => {
+      const fx = -Math.sin(P.yaw), fz = -Math.cos(P.yaw), x = P.x + fx * 17, z = P.z + fz * 17;
+      runGhost(x + fz * 7, z - fx * 7, x - fz * 7, z + fx * 7, 4); say('Siluet besar... berjalan dengan dua kaki?', 4);
+    });
+    after(13, () => { Sound.radio(); say('Radio: "Jangan ambil lagi, Tom... dia bangun..."', 4); });
+  } else if (n === 2) {
+    activateMonster(20); Sound.growl(0.6);
+    say('Raungan jauh. Bigfoot mulai berkeliaran. (C di semak: sembunyi, Q: lempar batu)', 7);
+  }
+  if (n === 3) {
+    S.chapter = 3; saveCheckpoint(); chapterTitle('BAB 3 — FAJAR');
+    say('Semua jerigen terkumpul. Ke generator di menara radio!', 5);
+    if (M.state !== 'chase') M.safe = Math.max(M.safe, 8);
+  }
+}
+
+/* ===================== AI ===================== */
+function collide(o, r, isMonster, noTrees) {
+  if (!noTrees) {
+    const cx = Math.floor(o.x / 4), cz = Math.floor(o.z / 4);
+    for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) {
+      const list = grid[(cx + i) + ',' + (cz + j)];
+      if (!list) continue;
+      for (const c of list) {
+        const dx = o.x - c.x, dz = o.z - c.z, d = Math.hypot(dx, dz), min = r + c.r;
+        if (d < min && d > 0.0001) { o.x = c.x + dx / d * min; o.z = c.z + dz / d * min; }
+      }
+    }
+  }
+  const test = b => {
+    if (!b.on) return;
+    const px = clamp(o.x, b.x1, b.x2), pz = clamp(o.z, b.z1, b.z2);
+    const dx = o.x - px, dz = o.z - pz, d2 = dx * dx + dz * dz;
+    if (d2 >= r * r) return;
+    if (d2 > 1e-8) { const d = Math.sqrt(d2); o.x = px + dx / d * r; o.z = pz + dz / d * r; }
+    else {
+      const a = o.x - b.x1, c = b.x2 - o.x, e = o.z - b.z1, f = b.z2 - o.z, m = Math.min(a, c, e, f);
+      if (m === a) o.x = b.x1 - r; else if (m === c) o.x = b.x2 + r; else if (m === e) o.z = b.z1 - r; else o.z = b.z2 + r;
+    }
+  };
+  boxes.forEach(test);
+  if (isMonster) mboxes.forEach(test);
+}
+function hasSight(ax, az, bx, bz, minH, trees) {
+  const dx = bx - ax, dz = bz - az;
+  for (const b of boxes) {
+    if (!b.on || b.h < minH) continue;
+    let t0 = 0, t1 = 1, hit = true;
+    for (const [o, d, lo, hi] of [[ax, dx, b.x1, b.x2], [az, dz, b.z1, b.z2]]) {
+      if (Math.abs(d) < 1e-6) { if (o < lo || o > hi) hit = false; }
+      else {
+        let a = (lo - o) / d, c = (hi - o) / d;
+        if (a > c) { const t = a; a = c; c = t; }
+        t0 = Math.max(t0, a); t1 = Math.min(t1, c);
+        if (t0 > t1) hit = false;
+      }
+    }
+    if (hit) return false;
+  }
+  if (trees) {
+    const x1 = Math.min(ax, bx) - 1.2, x2 = Math.max(ax, bx) + 1.2, z1 = Math.min(az, bz) - 1.2, z2 = Math.max(az, bz) + 1.2;
+    for (const c of circles) {
+      if (!c.s || c.x < x1 || c.x > x2 || c.z < z1 || c.z > z2) continue;
+      if (segDist(c.x, c.z, ax, az, bx, bz) < c.s) return false;
+    }
+  }
+  return true;
+}
+function farNode(minD) {
+  const fx = -Math.sin(P.yaw), fz = -Math.cos(P.yaw);
+  const ok = NODES.filter(n => {
+    const dx = n[0] - P.x, dz = n[1] - P.z, d = Math.hypot(dx, dz);
+    return d > minD && d < minD + 30 && (dx * fx + dz * fz) / d < 0.3;
+  });
+  if (ok.length) return ok[Math.random() * ok.length | 0];
+  return NODES.reduce((a, b) => dist2d(b[0], b[1], P.x, P.z) > dist2d(a[0], a[1], P.x, P.z) ? b : a);
+}
+function activateMonster(safe) {
+  const n = farNode(34);
+  M.x = n[0]; M.z = n[1]; M.state = 'patrol'; M.safe = safe; M.detect = 0; M.stuck = 0; M.sideT = 0; M.ghostT = 0; M.lost = 0;
+  pickPatrol(); monster.visible = true; monster.position.set(M.x, 0, M.z);
+}
+function pickPatrol() {
+  const near = NODES.filter(n => { const d = dist2d(n[0], n[1], P.x, P.z); return d > 10 && d < 34 && dist2d(n[0], n[1], M.x, M.z) > 6; });
+  const list = near.length && Math.random() < 0.75 ? near : NODES;
+  const n = list[Math.random() * list.length | 0];
+  M.tx = n[0]; M.tz = n[1]; M.t = 14;
+}
+function moveMonster(tx, tz, speed, dt, noTrees) {
+  const dx = tx - M.x, dz = tz - M.z, d = Math.hypot(dx, dz);
+  if (d < 0.8) return true;
+  let a = Math.atan2(dx, dz);
+  if (M.sideT > 0) { M.sideT -= dt; a += M.side * 1.35; }
+  M.ghostT -= dt;
+  const o = { x: M.x + Math.sin(a) * speed * dt, z: M.z + Math.cos(a) * speed * dt };
+  collide(o, 0.55, true, noTrees || M.ghostT > 0);
+  o.x = clamp(o.x, -75, 75); o.z = clamp(o.z, -75, 75);
+  const moved = dist2d(o.x, o.z, M.x, M.z);
+  M.stuck = moved < speed * dt * 0.45 ? M.stuck + dt : Math.max(0, M.stuck - dt);
+  if (M.stuck > 0.5) { M.side = Math.random() < 0.5 ? -1 : 1; M.sideT = 0.9; M.ghostT = 1.3; M.stuck = 0; }
+  M.x = o.x; M.z = o.z;
+  let diff = a - M.yaw; diff = Math.atan2(Math.sin(diff), Math.cos(diff));
+  M.yaw += diff * Math.min(1, dt * 7);
+  M.anim += dt * speed * 2.1;
+  return false;
+}
+function startChase() {
+  if (M.state !== 'chase') { Sound.growl(1); Sound.stinger(); say('LARI! (Q: lempar batu, C di semak: sembunyi)', 3.5); }
+  M.state = 'chase'; M.lost = 0; M.lx = P.x; M.lz = P.z;
+}
+function updateMonster(dt) {
+  if (M.state === 'off') return;
+  const d = dist2d(M.x, M.z, P.x, P.z);
+  let moving = true;
+  if (M.state === 'finale') {
+    M.roar -= dt;
+    if (M.roar <= 0) moveMonster(P.x, P.z, d > 18 ? 5.0 : 4.5, dt, true);
+    else { moving = false; M.yaw = Math.atan2(P.x - M.x, P.z - M.z); }
+  } else {
+    M.safe -= dt;
+    let see = false;
+    if (M.safe <= 0 && !P.hidden) {
+      let range = P.crouch ? 8 : (P.running ? 21 : 14);
+      if (flashOn) range += P.crouch ? 3 : 6;
+      range *= 1 - storm * 0.35;
+      const facing = (Math.sin(M.yaw) * (P.x - M.x) + Math.cos(M.yaw) * (P.z - M.z)) / (d || 1);
+      see = d < range && (facing > 0.15 || d < 3.5 || M.state === 'chase') && hasSight(M.x, M.z, P.x, P.z, P.crouch ? 0.9 : 1.7, true);
+    }
+    M.detect = clamp(M.detect + (see ? dt * (d < 6 ? 1.6 : (P.crouch ? 0.35 : 0.6)) : -dt * 0.5), 0, 1.2);
+    const noise = P.moving && !P.hidden ? (P.running ? 20 : (P.crouch ? 2 : 8)) : 0;
+    const heard = M.safe <= 0 && d < noise;
+    if (M.detect >= 1 && see && M.state !== 'chase' && M.state !== 'warn') {
+      M.state = 'warn'; M.t = 3.5; Sound.growl(1); say('Bigfoot melihatmu! Putus pandangannya sebelum ia berlari!', 3.5);
+    }
+    if (M.state === 'warn') {
+      moving = false; M.t -= dt; M.yaw = Math.atan2(P.x - M.x, P.z - M.z);
+      if (see) { M.lx = P.x; M.lz = P.z; }
+      if (M.t <= 0) { if (see) startChase(); else { M.state = 'investigate'; M.tx = M.lx; M.tz = M.lz; M.t = 6; } }
+    } else if (M.state === 'patrol') {
+      if (heard || (see && M.detect > 0.35)) { M.state = 'investigate'; M.tx = P.x; M.tz = P.z; M.t = 12; Sound.growl(0.45); }
+      M.t -= dt;
+      if (moveMonster(M.tx, M.tz, 1.9, dt, false) || M.t <= 0) pickPatrol();
+      if (d > 55) { const n = farNode(28); M.x = n[0]; M.z = n[1]; pickPatrol(); }
+    } else if (M.state === 'investigate') {
+      if (heard || see) { M.tx = P.x; M.tz = P.z; M.t = 10; }
+      M.t -= dt;
+      if (moveMonster(M.tx, M.tz, 2.8, dt, false) || M.t <= 0) { M.state = 'search'; M.lx = M.tx; M.lz = M.tz; M.t = 9; }
+    } else if (M.state === 'chase') {
+      if (see) { M.lx = P.x; M.lz = P.z; M.lost = 0; }
+      else { M.lost += dt; if (heard && M.lost < 3) { M.lx = P.x; M.lz = P.z; } }
+      const arrived = moveMonster(M.lx, M.lz, 4.5, dt, false);
+      if (P.hidden && M.lost > 1.5) {
+        const n = farNode(14); M.state = 'search'; M.t = 7; M.tx = M.lx = n[0]; M.tz = M.lz = n[1]; M.detect = 0;
+        say('Ia kehilangan jejakmu... tetap diam.', 3);
+      } else if (M.lost > 3 || (arrived && !see)) { M.state = 'search'; M.t = 10; M.tx = M.lx; M.tz = M.lz; M.detect = 0.3; }
+    } else if (M.state === 'search') {
+      M.t -= dt;
+      if (heard) { M.state = 'investigate'; M.tx = P.x; M.tz = P.z; M.t = 10; }
+      else if (moveMonster(M.tx, M.tz, 2.3, dt, false)) { M.tx = M.lx + rand(-8, 8); M.tz = M.lz + rand(-8, 8); }
+      if (M.state === 'search' && M.t <= 0) { M.state = 'patrol'; pickPatrol(); say('Langkahnya menjauh...', 2.5); }
+    }
+  }
+  M.growlT -= dt;
+  if (M.growlT <= 0) { M.growlT = rand(6, 12); if (d < 35) Sound.growl(clamp(1 - d / 38, 0.08, 0.8)); }
+  monster.position.set(M.x, 0, M.z); monster.rotation.y = M.yaw;
+  const chasing = M.state === 'chase' || M.state === 'finale';
+  animateCreature(monster, M.anim, moving ? (chasing ? 0.75 : 0.4) : 0.05);
+  monster.userData.head.rotation.x = chasing ? 0.25 : 0;
+  if (!(P.hidden && M.state !== 'finale') && M.safe <= 0 && M.roar <= 0 && dist2d(M.x, M.z, P.x, P.z) < 1.35 && hasSight(M.x, M.z, P.x, P.z, 1.5, false)) jumpscare();
+}
+function jumpscare() {
+  mode = 'dead'; deadT = 1.7; P.pitch = 0; flashOn = true; fuelling = 0;
+  Sound.scare();
+  if (Sound.gen) Sound.gen.gain.value = 0;
+  $('hud').style.display = 'none';
+}
+function startFinale() {
+  S.radio = true; gateBox.on = false;
+  Sound.radio(1); Sound.bell();
+  say('Menara menyala! Gerbang terbuka. LARI KE GERBANG!', 5);
+  M.state = 'finale'; M.roar = 2.8; M.safe = 0; M.x = -31; M.z = -30; M.stuck = 0; M.sideT = 0;
+  monster.visible = true; P.stamina = 100; P.tired = false;
+  after(0.8, () => { Sound.growl(1); Sound.whisper(); });
+}
+
+/* ===================== KEJADIAN TERSKRIP ===================== */
+function runGhost(ax, az, bx, bz, dur) {
+  ghostRun = { ax, az, bx, bz, dur, t: 0 };
+  ghost.visible = true; ghost.position.set(ax, 0, az); ghost.rotation.y = Math.atan2(bx - ax, bz - az);
+}
+function trail(points) {
+  points.forEach((p, i) => after(i * 0.32, () => {
+    tempPrints.push(makePrint(p[0], p[1], p[2], 1.9)); Sound.step(0.8);
+  }));
+}
+function once(name, cond, fn) { if (!S.events[name] && cond) { S.events[name] = true; fn(); } }
+function updateEvents() {
+  const near = (x, z, r) => dist2d(P.x, P.z, x, z) < r;
+  const inCabin = P.x > -12 && P.x < -4 && P.z > 32.5 && P.z < 39;
+  once('shadow', S.chapter === 1 && S.flash && P.z < 60, () => {
+    runGhost(-13, 49, 13, 50, 2.4); Sound.stinger();
+    after(2.6, () => say('Apa itu barusan...? Rusa? Terlalu tinggi.', 4));
+  });
+  once('tracks', S.chapter === 1 && P.z < 48 && near(-6, 44, 9), () => {
+    const pts = [];
+    for (let i = 0; i < 14; i++) pts.push([1 - i * 0.68 + (i % 2) * 0.2, 46 - i * 0.44, 1.0]);
+    trail(pts); say('Jejak itu... muncul sendiri.', 4);
+  });
+  once('slam', S.chapter === 2 && inCabin && P.z < 37.3, () => {
+    after(0.6, () => { S.doorClosed = true; setDoor(true); Sound.slam(); say('BRAK! Pintunya terbanting sendiri. (E di pintu untuk membuka)', 4); flickerT = 0.8; });
+    after(5, () => { Sound.radio(); Sound.whisper(); say('Radio: "Tom... kenapa kau meninggalkanku?"', 5); });
+  });
+  once('church', P.x > -54.5 && P.x < -45.5 && P.z > -2.5 && P.z < 9, () => {
+    Sound.bell(); flickerT = 3; say('Lonceng berbunyi sendiri...', 4);
+    after(3.5, () => Sound.whisper());
+  });
+  once('lake', near(48, 12, 10), () => {
+    Sound.crack(); say('Es di bawah kakimu retak...', 3);
+    after(1.2, () => { runGhost(61, 22, 56, -4, 2.2); Sound.stinger(); });
+  });
+  once('camp', near(36, -38, 7.5), () => {
+    const pts = [];
+    for (let i = 0; i < 18; i++) { const a = i / 18 * 6.283; pts.push([36 + Math.cos(a) * 3, -38 + Math.sin(a) * 3, -a + Math.PI]); }
+    trail(pts); say('Jejak besar melingkari perapian... padahal tidak ada siapa pun.', 5);
+    after(4, () => { Sound.radio(); say('Radio: "Di sini hangat, Tom. Duduklah bersamaku."', 4); });
+  });
+  once('tower', S.chapter === 3 && near(-21, -42, 9), () => {
+    runGhost(-34, -52, -12, -54, 1.8); flickerT = 1.5; Sound.stinger();
+  });
+}
+
+/* ===================== UPDATE PEMAIN ===================== */
+const BUSHES = [];
+let rock, rockCd = 0, rockRun = null;
+function buildBushes() {
+  const leaf = lam({ color: 0x2f5a3c, emissive: 0x10281a }), top = lam({ color: 0xcfd8e6, emissive: 0x222833 });
+  PATHS.forEach(p => p.forEach((n, i) => {
+    if (!i) return;
+    const a = p[i - 1], dx = n[0] - a[0], dz = n[1] - a[1], l = Math.hypot(dx, dz), side = i % 2 ? 2.3 : -2.3;
+    const x = (a[0] + n[0]) / 2 - dz / l * side, z = (a[1] + n[1]) / 2 + dx / l * side;
+    BUSHES.push([x, z]);
+    [[0, 0], [0.6, 0.3], [-0.6, 0.2], [0.2, -0.6], [-0.3, 0.6]].forEach(o => {
+      mk(new THREE.IcosahedronGeometry(0.62, 0), leaf, x + o[0], 0.5, z + o[1]);
+      mk(new THREE.IcosahedronGeometry(0.25, 0), top, x + o[0], 1.05, z + o[1]);
+    });
+  }));
+  rock = box(0.18, 0.15, 0.18, lam({ color: 0x9a9a9a, emissive: 0x333333 }), 0, 0, 0); rock.visible = false;
+}
+function knock(v) { [0, 0.5].forEach(t => Sound.noise(0.16, 240, 0.6 - v, 'lowpass', 1, t)); }
+function throwRock() {
+  if (rockCd > 0) return;
+  rockCd = 10;
+  const x = clamp(P.x - Math.sin(P.yaw) * 14, -74, 74), z = clamp(P.z - Math.cos(P.yaw) * 14, -74, 74);
+  rockRun = { ax: P.x, az: P.z, bx: x, bz: z, t: 0 }; rock.visible = true;
+  after(0.8, () => {
+    knock(0);
+    if (M.state === 'finale') { M.roar = 3.5; say('Bigfoot terpancing! Lari sekarang!', 3); }
+    else if (M.state !== 'off') { M.state = 'investigate'; M.tx = x; M.tz = z; M.t = 8; M.safe = 5; M.detect = 0; say('Bigfoot mengejar suara batu.', 3); }
+  });
+}
+function updateEscape(dt) {
+  rockCd = Math.max(0, rockCd - dt);
+  if (rockRun) {
+    rockRun.t += dt;
+    const r = rockRun, k = Math.min(1, r.t / 0.8);
+    rock.position.set(r.ax + (r.bx - r.ax) * k, 1.5 * (1 - k) + Math.sin(k * Math.PI) * 2.5 + 0.1, r.az + (r.bz - r.az) * k);
+    if (k >= 1) rockRun = null;
+  }
+  const chasing = M.state === 'chase' || M.state === 'finale';
+  if (!chasing) P.adren = false;
+  const inBush = P.crouch && BUSHES.some(b => dist2d(P.x, P.z, b[0], b[1]) < 1.6);
+  P.hidden = inBush && (P.hidden || !chasing || dist2d(M.x, M.z, P.x, P.z) > 4);
+}
+window.addEventListener('keydown', e => { if (e.code === 'KeyQ' && !e.repeat && mode === 'play') throwRock(); });
+
+function updatePlayer(dt) {
+  let f = (keys.KeyW ? 1 : 0) - (keys.KeyS ? 1 : 0) || -joy.y, r = (keys.KeyD ? 1 : 0) - (keys.KeyA ? 1 : 0) || joy.x;
+  const len = Math.hypot(f, r) || 1; f /= len; r /= len;
+  P.crouch = !!keys.KeyC;
+  const wants = (keys.ShiftLeft || keys.ShiftRight) && !P.crouch && (f || r);
+  P.running = !!(wants && !P.tired && P.stamina > 0);
+  if (P.running) {
+    P.stamina -= dt * (S.radio ? 8 : 12); P.rest = 0.7;
+    if (P.stamina <= 0) {
+      if (!P.adren && (M.state === 'chase' || M.state === 'finale')) { P.adren = true; P.stamina = 60; say('Adrenalin! Tenagamu kembali sebentar.', 2.5); }
+      else { P.stamina = 0; P.tired = true; Sound.breath(1.5); }
+    }
+  } else {
+    P.rest -= dt;
+    if (P.rest <= 0) P.stamina = Math.min(100, P.stamina + dt * (S.radio ? 24 : 15));
+    if (P.stamina > 25) P.tired = false;
+  }
+  const speed = P.crouch ? 1.8 : (P.running ? 6.1 : 3.6);
+  const sin = Math.sin(P.yaw), cos = Math.cos(P.yaw);
+  const tvx = (-sin * f + cos * r) * speed, tvz = (-cos * f - sin * r) * speed;
+  const onIce = dist2d(P.x, P.z, 48, 12) < 14;
+  const k = Math.min(1, dt * (onIce ? 3 : 14));
+  P.vx += (tvx - P.vx) * k; P.vz += (tvz - P.vz) * k;
+  const ox = P.x, oz = P.z;
+  const o = { x: P.x + P.vx * dt, z: P.z };
+  collide(o, 0.38, false, false);
+  o.z += P.vz * dt;
+  collide(o, 0.38, false, false);
+  P.x = clamp(o.x, -76, 76); P.z = clamp(o.z, -76.2, 76);
+  if (Math.abs(P.x) > 2.6 && P.z < -75.8) P.z = -75.8;
+  const moved = dist2d(P.x, P.z, ox, oz);
+  P.moving = moved > dt * 0.5;
+  if (P.moving) {
+    P.bob += moved * (P.running ? 1.9 : 2.2);
+    const n = Math.floor(P.bob / Math.PI);
+    if (n !== P.stepN) {
+      P.stepN = n; Sound.step(P.crouch ? 0.25 : (P.running ? 1.2 : 0.65));
+      if (!onIce) {
+        const pr = playerPrints[printIdx++ % playerPrints.length], s = n % 2 ? 0.15 : -0.15;
+        pr.visible = true; pr.position.set(P.x + cos * s, 0.04, P.z - sin * s); pr.rotation.y = P.yaw;
+      }
+    }
+  }
+  P.eye += ((P.crouch ? 1.0 : 1.65) - P.eye) * Math.min(1, dt * 9);
+  const bobY = P.moving ? Math.sin(P.bob * 2) * (P.running ? 0.07 : 0.04) : Math.sin(clockT * 1.6) * 0.01;
+  camera.position.set(P.x, P.eye + bobY, P.z);
+  camera.rotation.set(P.pitch, P.yaw, P.moving ? Math.sin(P.bob) * 0.008 : 0);
+}
+function updateInteract() {
+  current = null;
+  let best = 2.7;
+  const fx = -Math.sin(P.yaw), fz = -Math.cos(P.yaw);
+  for (const it of INTERACT) {
+    const d = dist2d(P.x, P.z, it.x, it.z);
+    if (d >= best || !it.can()) continue;
+    if (d > 1.1 && ((it.x - P.x) * fx + (it.z - P.z) * fz) / d < 0.55) continue;
+    best = d; current = it;
+  }
+  $('prompt').textContent = current ? current.label() : '';
+}
+function objective() {
+  if (!S.flash) return ['Ambil senter di pickup', 1.8, 70.1];
+  if (S.chapter === 1) {
+    if (P.x > -12 && P.x < -4 && P.z > 32.5 && P.z < 39.6) return ['Periksa meja ranger', -8, 34];
+    return ['Ikuti jejak kaki ke pondok ranger', -8, 39.8];
+  }
+  if (S.chapter === 2) {
+    let best = null;
+    FUEL_POS.forEach((p, i) => { if (!S.fuel[i] && (!best || dist2d(P.x, P.z, p[0], p[1]) < dist2d(P.x, P.z, best[0], best[1]))) best = p; });
+    return ['Cari 3 jerigen bensin — terdekat: ' + best[2], best[0], best[1]];
+  }
+  if (!S.filled) return ['Isi generator di menara radio', -20, -43.5];
+  if (!S.radio) return ['Nyalakan menara radio', -25, -45];
+  return ['LARI ke gerbang hutan!', 0, -77];
+}
+function updateHUD() {
+  const o = objective();
+  // Di dalam bangunan, penunjuk diarahkan ke pintu dulu
+  let tx = o[1], tz = o[2];
+  if (P.x > -55 && P.x < -45 && P.z > -3 && P.z < 11 && !(tx > -55 && tx < -45 && tz > -3 && tz < 11)) { tx = -50; tz = 12.5; }
+  if (P.x > -12 && P.x < -4 && P.z > 32.5 && P.z < 39.5 && !(tx > -12 && tx < -4 && tz > 32.5 && tz < 39.5)) { tx = -8; tz = 40.8; }
+  // saat pengejaran, penunjuk mengikuti jalur yang bebas pohon menuju gerbang
+  if (S.radio) {
+    if (P.x < -12) { tx = -10; tz = -55; }
+    else if (P.z > -63) { tx = 0; tz = -66; }
+  }
+  const dx = tx - P.x, dz = tz - P.z, sin = Math.sin(P.yaw), cos = Math.cos(P.yaw);
+  $('arrow').style.transform = 'rotate(' + Math.atan2(cos * dx - sin * dz, -sin * dx - cos * dz) + 'rad)';
+  $('dist').textContent = Math.round(Math.hypot(o[1] - P.x, o[2] - P.z)) + ' m';
+  $('obj').textContent = '▸ ' + o[0];
+  $('count').innerHTML = 'Jerigen: ' + fuelCount() + '/3<br>Catatan: ' + noteCount() + '/5<br><span style="font-size:12px">[TAB] catatan</span><br>[Q] Batu: ' + (rockCd > 0 ? Math.ceil(rockCd) + ' dtk' : 'siap') + (P.hidden ? '<br><b>TERSEMBUNYI</b>' : '') + '';
+  $('stamFill').style.width = P.stamina + '%';
+  $('stamFill').style.background = P.tired ? '#c0473f' : '#9fd0a0';
+}
+
+/* ===================== CUTSCENE ENDING ===================== */
+function reachGate() {
+  Object.keys(keys).forEach(k => keys[k] = false);
+  M.state = 'off'; $('prompt').textContent = '';
+  P.x = clamp(P.x, -1.5, 1.5); P.z = -74; P.pitch = 0;
+  const full = noteCount() === 5;
+  cine = { full, phase: 0, t: 0 };
+  mode = 'cine';
+  if (full) {
+    monster.visible = true; monster.position.set(0, 0, -62); monster.rotation.y = Math.PI; ghost.visible = false; ghostRun = null;
+    cine.yaw = P.yaw; cine.goal = P.yaw + Math.atan2(Math.sin(Math.PI - P.yaw), Math.cos(Math.PI - P.yaw));
+    say('Tom berhenti di gerbang. Napas berat di belakangnya.', 4); Sound.growl(0.8);
+  } else { say('Tom menerobos gerbang tanpa menoleh...', 3); Sound.radio(0.6); }
+}
+function callJack() {
+  cine.phase = 2; cine.t = 0; $('prompt').textContent = '';
+  say('Tom: "JACK! Ini aku. Aku kembali untukmu, Jack!"', 3.5); Sound.stinger();
+}
+function updateCine(dt) {
+  cine.t += dt;
+  if (!cine.full) {
+    P.z -= dt * 1.2;
+    camera.position.set(P.x, 1.65, P.z); camera.rotation.set(0, P.yaw, 0);
+    $('fade').style.opacity = clamp(cine.t / 2.8, 0, 1);
+    if (cine.t > 3.2) showEnding(false);
+    return;
+  }
+  camera.position.set(P.x, 1.65, P.z);
+  if (cine.phase === 0) {
+    const k = clamp(cine.t / 2, 0, 1);
+    camera.rotation.set(0.08 * k, cine.yaw + (cine.goal - cine.yaw) * k * k * (3 - 2 * k), 0);
+    animateCreature(monster, 0, 0.05);
+    if (k >= 1) { cine.phase = 1; cine.t = 0; }
+    return;
+  }
+  camera.rotation.set(0.08, cine.goal, 0);
+  if (cine.phase === 1) {
+    $('prompt').textContent = '[E] Panggil nama: "JACK!"';
+    if (monster.position.z > -69) { monster.position.z -= dt * 0.8; animateCreature(monster, clockT * 3, 0.35); }
+    else animateCreature(monster, 0, 0.05);
+  } else if (cine.phase === 2) {
+    monster.userData.head.rotation.z = Math.sin(clockT * 30) * 0.3 * Math.max(0, 1 - cine.t / 2);
+    monster.userData.head.rotation.x = clamp(cine.t / 3, 0, 0.6);
+    if (cine.t > 2) monster.userData.eyeMat.color.setHex(0x99ccff);
+    if (cine.t > 3.6) {
+      cine.phase = 3; cine.t = 0; Sound.bell();
+      jack.position.copy(monster.position); jack.rotation.y = Math.PI; jack.visible = true;
+      say('Jack: "Kau memanggilku... Aku ingat sekarang."', 4);
+    }
+  } else if (cine.phase === 3) {
+    monster.scale.set(1, Math.max(0.01, 1 - cine.t / 1.5), 1);
+    if (cine.t > 1.5) monster.visible = false;
+    jumpLight.position.set(jack.position.x, 2.5, jack.position.z - 1.2);
+    jumpLight.intensity = clamp(cine.t, 0, 1.6);
+    if (cine.t > 5) {
+      if (!cine.said) { cine.said = true; say('Jack: "Sekarang saljunya berhenti. Selamat tinggal, sahabat."', 5); Sound.whisper(); }
+      jack.position.y += dt * 0.5;
+      $('fade').style.opacity = clamp((cine.t - 7) / 3, 0, 1);
+      if (cine.t > 10.2) showEnding(true);
+    }
+  }
+}
+
+/* ===================== LOOP ===================== */
+function updateAmbient(dt, cx, cz) {
+  // badai
+  if (stormT > 0) { stormT -= dt; if (stormT <= 0) stormNext = rand(40, 75); }
+  else { stormNext -= dt; if (stormNext <= 0 && mode === 'play') { stormT = rand(11, 18); say('Badai salju datang...', 3); } }
+  storm += ((stormT > 0 ? 1 : 0) - storm) * Math.min(1, dt * 0.5);
+  scene.fog.density = 0.047 + storm * 0.045;
+  starPoints.visible = storm < 0.4;
+  if (Sound.wind) Sound.wind.gain.value = 0.13 + storm * 0.35;
+  // salju
+  const a = snowPos.array, wind = 0.5 + storm * 7;
+  for (let i = 0; i < a.length; i += 3) {
+    a[i] += (wind + Math.sin(clockT + i) * 0.3) * dt;
+    a[i + 1] -= (1.1 + (i % 7) * 0.12 + storm) * dt;
+    if (a[i + 1] < 0) a[i + 1] += 9;
+    if (a[i] - cx > 14) a[i] -= 28; else if (a[i] - cx < -14) a[i] += 28;
+    if (a[i + 2] - cz > 14) a[i + 2] -= 28; else if (a[i + 2] - cz < -14) a[i + 2] += 28;
+  }
+  snowPos.needsUpdate = true;
+  snow.geometry.setDrawRange(0, Math.floor(1100 + storm * 1300));
+  lanternT -= dt;
+  if (lanternT <= 0) {
+    lanternT = 0.3;
+    lanterns.sort((p, q) => dist2d(p.x, p.z, cx, cz) - dist2d(q.x, q.z, cx, cz));
+    pool.forEach((l, i) => l.position.set(lanterns[i].x, lanterns[i].y, lanterns[i].z));
+    chunks.forEach(c => { c.a.visible = c.b.visible = dist2d(c.x, c.z, cx, cz) < 68; });
+  }
+  pool.forEach((l, i) => l.intensity = 0.85 + Math.sin(clockT * 9 + i * 2) * 0.08);
+  towerLamp.material.color.setHex(S.radio && (clockT % 1) < 0.5 ? 0xff2222 : 0x330000);
+}
+function updateGame(dt) {
+  updatePlayer(dt);
+  updateEscape(dt);
+  for (let i = timers.length - 1; i >= 0; i--) {
+    const t = timers[i]; if (!t) continue;
+    t.t -= dt; if (t.t <= 0) { timers.splice(i, 1); t.fn(); }
+  }
+  if (fuelling > 0) {
+    fuelling -= dt;
+    if (fuelling <= 0) {
+      S.filled = true; genLamp.material.color.setHex(0x33ff55); Sound.pick();
+      say('Generator menyala. Sekarang nyalakan menara radio.', 4);
+    } else if (dist2d(P.x, P.z, -20, -43.3) > 4) { fuelling = 0; say('Pengisian terhenti.', 2); }
+  }
+  if (Sound.gen) Sound.gen.gain.value = S.filled ? clamp(1 - dist2d(P.x, P.z, -20, -44) / 25, 0, 1) * 0.2 : 0;
+  updateEvents();
+  updateMonster(dt);
+  if (mode !== 'play') return;
+  updateInteract();
+  updateHUD();
+  if (S.radio && P.z < -74 && Math.abs(P.x) < 3) reachGate();
+}
+function updateEffects(dt) {
+  if (ghostRun) {
+    const g = ghostRun; g.t += dt;
+    const k = g.t / g.dur;
+    ghost.position.set(g.ax + (g.bx - g.ax) * k, 0, g.az + (g.bz - g.az) * k);
+    animateCreature(ghost, g.t * 13, 0.8);
+    if (k >= 1) { ghost.visible = false; ghostRun = null; }
+  }
+  if (subT > 0) { subT -= dt; if (subT <= 0) $('sub').textContent = ''; }
+  if (titleT > 0) { titleT -= dt; if (titleT <= 0) $('title').style.opacity = 0; }
+  flickerT -= dt;
+  let I = S.flash && flashOn ? 1.3 : 0;
+  if (flickerT > 0 && Math.random() < 0.45) I *= 0.08;
+  if (mode === 'dead') I = 0.25;
+  flashLight.intensity = I;
+  // detak jantung dan napas
+  let danger = 0;
+  if (M.state !== 'off') {
+    danger = clamp(1 - (dist2d(M.x, M.z, P.x, P.z) - 4) / 24, 0, 1);
+    if (M.state === 'chase' || M.state === 'finale') danger = Math.max(danger, 0.65);
+  }
+  if (mode === 'play') {
+    heartT -= dt;
+    if (heartT <= 0 && danger > 0.1) { Sound.heart(0.35 + danger * 0.65); heartT = 1.15 - danger * 0.75; }
+    breathT -= dt;
+    if (breathT <= 0 && (P.stamina < 45 || danger > 0.5)) { Sound.breath(P.crouch ? 0.4 : 1); breathT = P.tired ? 1.3 : 2.2; }
+  }
+  postMat.uniforms.danger.value += ((mode === 'dead' ? 1 : danger * 0.7) - postMat.uniforms.danger.value) * Math.min(1, dt * 4);
+}
+let last = performance.now();
+function loop(now) {
+  requestAnimationFrame(loop);
+  const dt = Math.min(0.05, Math.max(0, (now - last) / 1000)); last = now;
+  if (mode === 'loading') return;
+  syncTouch();
+  if (mode !== 'pause') {
+    clockT += dt;
+    if (mode === 'menu' || mode === 'intro') {
+      const a = Math.sin(clockT * 0.07) * 1.5 + 0.3;
+      camera.position.set(-8 + Math.sin(a) * 9.6, 2.5 + Math.sin(clockT * 0.2) * 0.3, 36 + Math.cos(a) * 9.6);
+      camera.lookAt(-8, 2.2, 36);
+      flashLight.intensity = 0; postMat.uniforms.danger.value = 0;
+    } else if (mode === 'play') {
+      updateGame(dt); updateEffects(dt);
+    } else if (mode === 'cine') {
+      updateCine(dt); updateEffects(dt);
+    } else if (mode === 'dead') {
+      deadT -= dt;
+      const fx = -Math.sin(P.yaw), fz = -Math.cos(P.yaw), d = 0.75 + Math.max(0, deadT - 1.4) * 2;
+      camera.position.set(P.x + rand(-0.04, 0.04), 1.65 + rand(-0.04, 0.04), P.z);
+      camera.rotation.set(0, P.yaw, rand(-0.07, 0.07));
+      monster.visible = true;
+      monster.position.set(P.x + fx * d, 1.65 - 2.75, P.z + fz * d);
+      monster.rotation.y = P.yaw;
+      monster.userData.head.rotation.set(0, 0, rand(-0.3, 0.3));
+      jumpLight.position.set(P.x + fx * 0.15, 1.3, P.z + fz * 0.15); jumpLight.intensity = rand(0.6, 1.4);
+      updateEffects(dt);
+      if (deadT <= 0) {
+        mode = 'gameover'; jumpLight.intensity = 0; show('gameover');
+        if (document.pointerLockElement) document.exitPointerLock();
+      }
+    }
+    updateAmbient(dt, camera.position.x, camera.position.z);
+  }
+  postMat.uniforms.time.value = clockT % 100;
+  renderer.setRenderTarget(target); renderer.render(scene, camera);
+  renderer.setRenderTarget(null); renderer.render(postScene, postCam);
+}
+
+/* ===================== INISIALISASI ===================== */
+function init() {
+  S = freshState();
+  buildWorld();
+  buildItems();
+  monster = makeCreature(); ghost = makeCreature(); jack = makeJack();
+  flashLight = new THREE.SpotLight(0xfff0d2, 0, 34, 0.52, 0.55, 1.1);
+  flashLight.position.set(0.25, -0.2, 0.1); flashLight.target.position.set(0, -0.1, -10);
+  camera.add(flashLight, flashLight.target);
+  jumpLight = new THREE.PointLight(0xffd8d0, 0, 7); scene.add(jumpLight);
+  for (let i = 0; i < 3; i++) { const l = new THREE.PointLight(0xff9a40, 0.85, 11, 1.4); scene.add(l); pool.push(l); }
+  const n = 2400, arr = new Float32Array(n * 3);
+  for (let i = 0; i < n; i++) { arr[i * 3] = rand(-22, 6); arr[i * 3 + 1] = rand(0, 9); arr[i * 3 + 2] = rand(22, 50); }
+  const sg = new THREE.BufferGeometry();
+  snowPos = new THREE.BufferAttribute(arr, 3); sg.setAttribute('position', snowPos);
+  snow = new THREE.Points(sg, new THREE.PointsMaterial({ color: 0xdde6f5, size: 0.055, transparent: true, opacity: 0.85 }));
+  snow.frustumCulled = false; scene.add(snow);
+  for (let i = 0; i < 50; i++) { const p = makePrint(0, 0, 0, 0.9); p.visible = false; playerPrints.push(p); }
+  applyWorld();
+}
+init();
+requestAnimationFrame(loop);
+
+/* ===================== KONTROL MOBILE ===================== */
+let ctlSetting = 'auto', lookId = null, joyId = null, lx = 0, ly = 0;
+const joy = { x: 0, y: 0 };
+const coarse = window.matchMedia('(pointer: coarse)');
+function touchOn() { return ctlSetting === 'show' || (ctlSetting === 'auto' && coarse.matches); }
+function syncTouch() {
+  const b = document.body.classList;
+  b.toggle('touch', touchOn());
+  ['play', 'note', 'cine'].forEach(m => b.toggle('m-' + m, mode === m));
+  $('tRun').classList.toggle('act', !!keys.ShiftLeft);
+  $('tC').classList.toggle('act', !!keys.KeyC);
+  $('tE').classList.toggle('act', !!current || (mode === 'cine' && !!cine && cine.phase === 1));
+  if (mode !== 'play') resetJoy();
+}
+function resetJoy() { joyId = null; joy.x = joy.y = 0; $('knob').style.transform = ''; }
+function tapKey(code) {
+  window.dispatchEvent(new KeyboardEvent('keydown', { code }));
+  window.dispatchEvent(new KeyboardEvent('keyup', { code }));
+}
+function onPress(id, fn) { $(id).addEventListener('pointerdown', e => { e.preventDefault(); Sound.init(); fn(); }); }
+onPress('tE', () => tapKey('KeyE'));
+onPress('tF', () => tapKey('KeyF'));
+onPress('tQ', () => tapKey('KeyQ'));
+onPress('tTab', () => tapKey('Tab'));
+onPress('tClose', () => tapKey('KeyE'));
+onPress('tPrev', () => tapKey('KeyA'));
+onPress('tNext', () => tapKey('KeyD'));
+onPress('tPause', () => pauseGame());
+onPress('tRun', () => { keys.ShiftLeft = !keys.ShiftLeft; if (keys.ShiftLeft) keys.KeyC = false; });
+onPress('tC', () => { keys.KeyC = !keys.KeyC; if (keys.KeyC) keys.ShiftLeft = false; });
+function moveJoy(e) {
+  const r = $('joy').getBoundingClientRect();
+  let x = (e.clientX - r.left - r.width / 2) / 45, y = (e.clientY - r.top - r.height / 2) / 45;
+  const l = Math.hypot(x, y);
+  if (l > 1) { x /= l; y /= l; }
+  $('knob').style.transform = 'translate(' + x * 40 + 'px,' + y * 40 + 'px)';
+  joy.x = l < 0.2 ? 0 : x; joy.y = l < 0.2 ? 0 : y;
+}
+$('joy').addEventListener('pointerdown', e => { e.preventDefault(); joyId = e.pointerId; $('joy').setPointerCapture(joyId); moveJoy(e); });
+$('joy').addEventListener('pointermove', e => { if (e.pointerId === joyId) moveJoy(e); });
+$('look').addEventListener('pointerdown', e => { e.preventDefault(); lookId = e.pointerId; lx = e.clientX; ly = e.clientY; $('look').setPointerCapture(lookId); });
+$('look').addEventListener('pointermove', e => {
+  if (e.pointerId !== lookId || mode !== 'play') return;
+  P.yaw -= (e.clientX - lx) * 0.005 * sens;
+  P.pitch = clamp(P.pitch - (e.clientY - ly) * 0.005 * sens, -1.35, 1.35);
+  lx = e.clientX; ly = e.clientY;
+});
+['pointerup', 'pointercancel'].forEach(t => {
+  $('joy').addEventListener(t, e => { if (e.pointerId === joyId) resetJoy(); });
+  $('look').addEventListener(t, e => { if (e.pointerId === lookId) lookId = null; });
+});
+$('touch').addEventListener('contextmenu', e => e.preventDefault());
+function markCtl() { document.querySelectorAll('#ctlRow button').forEach(b => b.classList.toggle('sel', b.dataset.ctl === ctlSetting)); }
+document.querySelectorAll('#ctlRow button').forEach(b => b.onclick = () => {
+  ctlSetting = b.dataset.ctl; markCtl();
+  if (touchOn() && document.pointerLockElement) document.exitPointerLock();
+});
+markCtl();
+$('bStart').addEventListener('click', () => {
+  if (!touchOn()) return;
+  try { const r = document.documentElement.requestFullscreen(); if (r && r.catch) r.catch(() => {}); } catch (e) { /* layar penuh tidak didukung */ }
+});
+
+// loading tepat 5 detik
+const loadStart = performance.now();
+const loadTimer = setInterval(() => {
+  const k = Math.min(1, (performance.now() - loadStart) / 5000);
+  $('fill').style.width = (k * 100) + '%';
+  $('pct').textContent = Math.floor(k * 100) + '%';
+  if (k >= 1) {
+    clearInterval(loadTimer);
+    mode = 'menu'; show('menu');
+    $('loading').style.opacity = 0;
+    setTimeout(() => { $('loading').style.display = 'none'; }, 850);
+  }
+}, 30);
+</script>
+</body>
+</html>
